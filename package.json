@@ -1,0 +1,12 @@
+{
+  "name": "plan-3d-maison",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "build": "esbuild src/index.js --bundle --minify --format=esm --target=es2022 --legal-comments=linked --outfile=dist/plan-3d-maison.js",
+    "test": "node --test tests/plan.test.mjs"
+  },
+  "devDependencies": { "esbuild": "^0.25.0", "three": "0.170.0" }
+}

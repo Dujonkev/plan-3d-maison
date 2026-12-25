@@ -1,0 +1,150 @@
+/* Éditeur : on dessine les pièces au doigt ou à la souris, vues de dessus. */
+import { CATALOG, EXAMPLE, FLOORS, bounds, normalize } from "./plan.js";
+
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const snap = (v) => Math.round(v * 10) / 10;
+const NAMES = {
+  canape: ["Canapé", "Sofa"], fauteuil: ["Fauteuil", "Armchair"], lit: ["Lit", "Bed"], table: ["Table", "Table"], basse: ["Table basse", "Coffee table"], chaise: ["Chaise", "Chair"], bureau: ["Bureau", "Desk"], armoire: ["Armoire", "Wardrobe"], etagere: ["Étagère", "Shelf"],
+  cuisine: ["Plan de cuisine", "Kitchen counter"], frigo: ["Frigo", "Fridge"], tele: ["Télé", "TV"], baignoire: ["Baignoire", "Bathtub"], douche: ["Douche", "Shower"], wc: ["WC", "Toilet"], lavabo: ["Lavabo", "Sink"], machine: ["Lave-linge", "Washing machine"],
+  lampadaire: ["Lampadaire", "Floor lamp"], suspension: ["Suspension", "Ceiling lamp"], plante: ["Plante", "Plant"], tapis: ["Tapis", "Rug"], voiture: ["Voiture", "Car"], scooter: ["Scooter", "Scooter"], clim: ["Climatiseur", "Air conditioner"],
+  parquet: ["Parquet", "Wood"], carrelage: ["Carrelage", "Tiles"], beton: ["Béton", "Concrete"], moquette: ["Moquette", "Carpet"], terrasse: ["Terrasse", "Decking"],
+};
+const TEXT = {
+  room: ["Pièce", "Room"], door: ["Porte", "Door"], window: ["Fenêtre", "Window"], item: ["Meuble", "Furniture"], remove: ["Supprimer", "Delete"], rotate: ["Tourner", "Rotate"], undo: ["Annuler", "Undo"], example: ["Partir de l'exemple", "Start from the example"],
+  help: ["Glisse une pièce pour la déplacer, son coin pour l'agrandir. Touche un élément pour le régler.", "Drag a room to move it, its corner to resize it. Tap an item to edit it."], choose: ["Ajouter un meuble…", "Add furniture…"], general: ["Réglages de la carte", "Card settings"], newRoom: ["Nouvelle pièce", "New room"],
+  name: ["Nom", "Name"], area: ["Pièce Home Assistant", "Home Assistant area"], floor: ["Sol", "Floor"], lights: ["Lampes", "Lights"], temperature: ["Température", "Temperature"], outside: ["Extérieur (sans murs)", "Outdoor (no walls)"], entity: ["Entité liée", "Linked entity"], w: ["Largeur (m)", "Width (m)"], h: ["Longueur (m)", "Length (m)"], r: ["Rotation (°)", "Rotation (°)"], dir: ["Sens du mur", "Wall direction"],
+  title: ["Titre", "Title"], wall_height: ["Hauteur des murs (m)", "Wall height (m)"], north: ["Nord (degrés)", "North (degrees)"], view: ["Vue de départ", "Starting view"], people: ["Personnes (vide : trouvées avec Qui est où)", "People (empty: found with Qui est où)"],
+};
+const CSS = `:host{display:block}.barre,.actions{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}.actions{margin:10px 0}
+button,select{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--divider-color,#ccc);background:var(--card-background-color,#fff);color:var(--primary-text-color);font:600 14px/1.2 inherit;font-family:inherit;cursor:pointer}
+button:disabled{opacity:.45}button.suppr{color:var(--error-color,#c33)}button:focus-visible,select:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
+svg{display:block;width:100%;height:auto;max-height:62vh;border-radius:14px;background:var(--secondary-background-color,#eef1f5);touch-action:none;user-select:none}
+.aide{font-size:14px;line-height:1.45;color:var(--secondary-text-color);margin:10px 0}h3{font-size:16px;margin:14px 0 8px}
+.piece{fill:var(--card-background-color,#fff);stroke:var(--primary-text-color);stroke-width:.07;cursor:move}.piece.dehors{stroke-dasharray:.2 .14}.meuble{fill:color-mix(in srgb,var(--primary-color,#0a84c6) 24%,var(--card-background-color,#fff));stroke:var(--primary-color,#0a84c6);stroke-width:.03;cursor:move}
+.avant{stroke:var(--primary-color,#0a84c6);stroke-width:.07}.porte{stroke:var(--warning-color,#c77700);stroke-width:.17;cursor:move}.fenetre{stroke:#3aa7dd;stroke-width:.17;cursor:move}.sel{stroke:var(--accent-color,#e0457b)!important;stroke-width:.1}
+.prise{stroke:transparent;stroke-width:.6;cursor:move}.coin{fill:var(--accent-color,#e0457b);cursor:nwse-resize}text{font-size:.34px;font-weight:600;fill:var(--primary-text-color);text-anchor:middle;pointer-events:none}.cote{font-size:.26px;font-weight:400;opacity:.75}.grille{stroke:var(--divider-color,#ccc);stroke-width:.012}`;
+
+export class Plan3dMaisonEditor extends HTMLElement {
+  constructor() {
+    super(); this.attachShadow({ mode: "open" }); this._sel = null; this._past = [];
+    this.shadowRoot.addEventListener("click", (e) => { const b = e.composedPath().find((n) => n.dataset?.a); if (b) this._action(b.dataset.a); });
+    this.shadowRoot.addEventListener("pointerdown", (e) => this._grab(e));
+    this.shadowRoot.addEventListener("change", (e) => { if (e.target.id === "meuble" && e.target.value) this._action(`item:${e.target.value}`); });
+  }
+  setConfig(config) {
+    this._config = structuredClone(config.example ? { ...EXAMPLE, ...config } : config); delete this._config.example;
+    for (const k of ["rooms", "openings", "furniture"]) if (!Array.isArray(this._config[k])) this._config[k] = [];
+    if (!this._drag) this._render();
+  }
+  set hass(h) { const first = !this._hass; this._hass = h; if (first) this._render(); else this.shadowRoot.querySelectorAll("ha-form").forEach((f) => { f.hass = h; }); }
+  get _fr() { return (this._hass?.language || "fr").startsWith("fr") ? 0 : 1; }
+  t(k) { return (TEXT[k] || NAMES[k])?.[this._fr] ?? k; }
+
+  _save() { this.dispatchEvent(new CustomEvent("config-changed", { bubbles: true, composed: true, detail: { config: structuredClone(this._config) } })); }
+  _remember() { this._past.push(JSON.stringify(this._config)); if (this._past.length > 40) this._past.shift(); }
+  _change(fn) { this._remember(); fn(this._config); this._save(); this._render(); }
+
+  _action(a) {
+    const c = this._config, b = bounds(normalize(c).rooms), cx = snap(b.x + b.w / 2), cy = snap(b.y + b.h / 2), sel = this._sel;
+    if (a === "room") this._change(() => { c.rooms.push({ name: this.t("newRoom"), x: c.rooms.length ? snap(b.x + b.w) : 0, y: snap(b.y), w: 3, h: 3, floor: "parquet" }); this._sel = ["rooms", c.rooms.length - 1]; });
+    else if (a === "door" || a === "window") this._change(() => { const r = c.rooms[sel?.[0] === "rooms" ? sel[1] : 0]; c.openings.push({ kind: a, x: r ? snap(r.x + r.w / 2) : cx, y: r ? r.y : cy, w: a === "door" ? 0.9 : 1.2, dir: "h" }); this._sel = ["openings", c.openings.length - 1]; });
+    else if (a.startsWith("item:")) this._change(() => { const r = c.rooms[sel?.[0] === "rooms" ? sel[1] : -1]; c.furniture.push({ type: a.slice(5), x: r ? snap(r.x + r.w / 2) : cx, y: r ? snap(r.y + r.h / 2) : cy, r: 0 }); this._sel = ["furniture", c.furniture.length - 1]; });
+    else if (a === "remove" && sel) this._change(() => { c[sel[0]].splice(sel[1], 1); this._sel = null; });
+    else if (a === "rotate" && sel) this._change(() => { const o = c[sel[0]][sel[1]]; if (sel[0] === "openings") o.dir = o.dir === "v" ? "h" : "v"; else o.r = ((+o.r || 0) + 90) % 360; });
+    else if (a === "undo" && this._past.length) { this._config = JSON.parse(this._past.pop()); this._sel = null; this._save(); this._render(); }
+    else if (a === "example") this._change(() => Object.assign(c, structuredClone(EXAMPLE)));
+  }
+
+  _point(e) { const s = this.shadowRoot.querySelector("svg"), p = new DOMPoint(e.clientX, e.clientY).matrixTransform(s.getScreenCTM().inverse()); return [p.x, p.y]; }
+  _grab(e) {
+    const el = e.composedPath().find((n) => n.dataset?.o); if (!el && !e.composedPath().some((n) => n.tagName === "svg")) return;
+    if (!el) { if (this._sel) { this._sel = null; this._render(); } return; }
+    e.preventDefault();
+    const [list, i, corner] = el.dataset.o.split(":"), o = this._config[list][+i], from = this._point(e), start = { ...o }, before = JSON.stringify(this._config);
+    this._sel = [list, +i]; let moved = false; this._drag = true;
+    // Une pièce emporte ses meubles et ses ouvertures.
+    const inside = list === "rooms" && !corner ? [...this._config.furniture, ...this._config.openings].filter((f) => f.x >= o.x - 0.05 && f.x <= o.x + o.w + 0.05 && f.y >= o.y - 0.05 && f.y <= o.y + o.h + 0.05).map((f) => [f, f.x, f.y]) : [];
+    this._svg();
+    const move = (ev) => {
+      const [x, y] = this._point(ev); let dx = x - from[0], dy = y - from[1];
+      if (!moved && Math.hypot(dx, dy) < 0.08) return; moved = true;
+      if (corner) { o.w = Math.max(0.5, this._stick("x", snap(start.w + dx) + start.x, +i) - start.x); o.h = Math.max(0.5, this._stick("y", snap(start.h + dy) + start.y, +i) - start.y); o.w = Math.round(o.w * 100) / 100; o.h = Math.round(o.h * 100) / 100; }
+      else if (list === "rooms") {
+        const side = (axis, size, d) => { const a = snap(start[axis] + d), left = this._stick(axis, a, +i), right = this._stick(axis, a + o[size], +i) - o[size]; return Math.round((Math.abs(left - a) > 0.001 ? left : right) * 100) / 100; };
+        o.x = side("x", "w", dx); o.y = side("y", "h", dy); for (const [f, fx, fy] of inside) { f.x = Math.round((fx + o.x - start.x) * 100) / 100; f.y = Math.round((fy + o.y - start.y) * 100) / 100; }
+      } else if (list === "openings") Object.assign(o, this._onWall(start.x + dx, start.y + dy) || { x: snap(start.x + dx), y: snap(start.y + dy) });
+      else { o.x = snap(start.x + dx); o.y = snap(start.y + dy); }
+      this._svg();
+    };
+    const end = () => { removeEventListener("pointermove", move); removeEventListener("pointerup", end); removeEventListener("pointercancel", end); this._drag = false; if (moved) { this._past.push(before); this._save(); } this._render(); };
+    addEventListener("pointermove", move); addEventListener("pointerup", end); addEventListener("pointercancel", end);
+  }
+  /* Colle un bord au bord voisin à moins de 25 cm : les murs communs se rejoignent tout seuls. */
+  _stick(axis, v, skip) {
+    const size = axis === "x" ? "w" : "h"; let best = v, gap = 0.25;
+    this._config.rooms.forEach((r, i) => { if (i !== skip) for (const e of [r[axis], r[axis] + r[size]]) if (Math.abs(e - v) < gap) { gap = Math.abs(e - v); best = e; } });
+    return best;
+  }
+  /* Une porte ou une fenêtre se pose sur le mur le plus proche. */
+  _onWall(x, y) {
+    let best = null, gap = 0.6;
+    for (const r of this._config.rooms) {
+      for (const at of [r.y, r.y + r.h]) if (x > r.x && x < r.x + r.w && Math.abs(y - at) < gap) { gap = Math.abs(y - at); best = { x: snap(x), y: at, dir: "h" }; }
+      for (const at of [r.x, r.x + r.w]) if (y > r.y && y < r.y + r.h && Math.abs(x - at) < gap) { gap = Math.abs(x - at); best = { x: at, y: snap(y), dir: "v" }; }
+    }
+    return best;
+  }
+
+  _svg() {
+    const p = normalize(this._config), b = bounds(p.rooms), m = 1, [list, n] = this._sel || [], is = (l, i) => (l === list && i === n ? " sel" : "");
+    if (!this._drag || !this._box) this._box = [b.x - m, b.y - m, b.w + 2 * m, b.h + 2 * m];
+    const [x0, y0, w, h] = this._box; let g = "";
+    for (let x = Math.ceil(x0); x < x0 + w; x++) g += `<line class="grille" x1="${x}" x2="${x}" y1="${y0}" y2="${y0 + h}"/>`;
+    for (let y = Math.ceil(y0); y < y0 + h; y++) g += `<line class="grille" y1="${y}" y2="${y}" x1="${x0}" x2="${x0 + w}"/>`;
+    const m1 = (v) => v.toLocaleString(this._fr ? "en" : "fr", { maximumFractionDigits: 2 });
+    p.rooms.forEach((r, i) => { g += `<rect class="piece${r.outside ? " dehors" : ""}${is("rooms", i)}" data-o="rooms:${i}" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"/>`; });
+    this._config.furniture.forEach((f, i) => { if (!CATALOG[f.type]) return; const [fw, fd] = CATALOG[f.type]; g += `<g transform="translate(${+f.x || 0} ${+f.y || 0}) rotate(${+f.r || 0})"><rect class="meuble${is("furniture", i)}" data-o="furniture:${i}" x="${-fw / 2}" y="${-fd / 2}" width="${fw}" height="${fd}" rx=".06"><title>${esc(this.t(f.type))}</title></rect><line class="avant" x1="${-fw / 5}" x2="${fw / 5}" y1="${fd / 2}" y2="${fd / 2}"/></g>`; });
+    p.rooms.forEach((r) => { g += `<text x="${r.x + r.w / 2}" y="${r.y + 0.5}">${esc(r.name || "")}</text><text class="cote" x="${r.x + r.w / 2}" y="${r.y + 0.84}">${m1(r.w)} × ${m1(r.h)} m</text>`; });
+    p.openings.forEach((o, i) => { const d = o.w / 2, at = o.dir === "h" ? `x1="${o.x - d}" x2="${o.x + d}" y1="${o.y}" y2="${o.y}"` : `x1="${o.x}" x2="${o.x}" y1="${o.y - d}" y2="${o.y + d}"`; g += `<line class="${o.kind === "door" ? "porte" : "fenetre"}${is("openings", i)}" ${at}/><line class="prise" data-o="openings:${i}" ${at}/>`; });
+    if (list === "rooms" && p.rooms[n]) { const r = p.rooms[n]; g += `<circle class="coin" data-o="rooms:${n}:c" cx="${r.x + r.w}" cy="${r.y + r.h}" r=".28"/>`; }
+    const svg = this.shadowRoot.querySelector("svg"); svg.setAttribute("viewBox", this._box.join(" ")); svg.innerHTML = g;
+  }
+
+  _schema() {
+    const n = (name, min, max, step = 0.1) => ({ name, selector: { number: { min, max, step, mode: "box" } } }), pick = (name, values) => ({ name, selector: { select: { mode: "dropdown", options: values.map((v) => ({ value: v, label: this.t(v) })) } } });
+    const list = this._sel?.[0], type = list === "furniture" && this._config.furniture[this._sel[1]]?.type;
+    if (list === "rooms") return [{ name: "name", selector: { text: {} } }, { name: "area", selector: { area: {} } }, pick("floor", FLOORS), { type: "grid", name: "", schema: [n("w", 0.5, 40), n("h", 0.5, 40)] }, { name: "lights", selector: { entity: { domain: "light", multiple: true } } }, { name: "temperature", selector: { entity: { domain: "sensor", device_class: "temperature" } } }, { name: "outside", selector: { boolean: {} } }];
+    if (list === "openings") return [n("w", 0.4, 12), { name: "dir", selector: { select: { options: [{ value: "h", label: "↔" }, { value: "v", label: "↕" }] } } }];
+    if (type) return [{ name: "entity", selector: { entity: { domain: { lampadaire: "light", suspension: "light", tele: "media_player", clim: "climate" }[type] } } }, n("r", 0, 345, 15)];
+    return [{ name: "title", selector: { text: {} } }, n("wall_height", 0.1, 2.6), n("north", 0, 359, 1), { name: "view", selector: { select: { options: [{ value: "biais", label: "3D" }, { value: "dessus", label: "2D" }] } } }, { name: "people", selector: { entity: { domain: "sensor", multiple: true } } }];
+  }
+
+  _render() {
+    if (!this._config) return;
+    const [list, n] = this._sel || [], o = list && this._config[list][n]; if (list && !o) this._sel = null;
+    const b = (a, label, cls = "", off = false) => `<button type="button" data-a="${a}" class="${cls}" ${off ? "disabled" : ""}>${esc(this.t(label))}</button>`;
+    const heading = !o ? this.t("general") : list === "rooms" ? o.name || this.t("room") : list === "openings" ? this.t(o.kind === "window" ? "window" : "door") : this.t(o.type);
+    this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="barre">${b("room", "room")}${b("door", "door")}${b("window", "window")}<select id="meuble" aria-label="${esc(this.t("choose"))}"><option value="">${esc(this.t("choose"))}</option>${Object.keys(CATALOG).map((k) => `<option value="${k}">${esc(this.t(k))}</option>`).join("")}</select>${b("undo", "undo", "", !this._past.length)}${this._config.rooms.length ? "" : b("example", "example")}</div>
+      <svg preserveAspectRatio="xMidYMid meet" role="img" aria-label="Plan"></svg>${o ? `<div class="actions">${list === "rooms" ? "" : b("rotate", "rotate")}${b("remove", "remove", "suppr")}</div>` : `<p class="aide">${esc(this.t("help"))}</p>`}<h3>${esc(heading)}</h3><ha-form></ha-form>`;
+    this._svg();
+    const form = this.shadowRoot.querySelector("ha-form"), target = o || this._config;
+    form.hass = this._hass; form.data = o ? { ...o, lights: [].concat(o.lights || []) } : { wall_height: 1.2, north: 0, view: "biais", ...target }; form.schema = this._schema(); form.computeLabel = (s) => this.t(s.name);
+    form.addEventListener("value-changed", (e) => {
+      e.stopPropagation(); this._remember();
+      const value = { ...e.detail.value }; for (const k of Object.keys(value)) if (value[k] === "" || value[k] == null || (Array.isArray(value[k]) && !value[k].length && (k === "people" || k === "lights"))) delete value[k];
+      // Choisir la pièce Home Assistant remplit le nom, les lampes et la température si c'est encore vide.
+      if (list === "rooms" && value.area && value.area !== o.area) this._fill(value);
+      const kept = o ? value : { ...value, rooms: this._config.rooms, openings: this._config.openings, furniture: this._config.furniture };
+      if (o) this._config[list][n] = kept; else this._config = kept;
+      this._save(); form.data = kept; if (list === "rooms" && value.area !== o.area) this._render(); else this._svg();
+    });
+  }
+
+  _fill(room) {
+    const { areas, entities, devices, states } = this._hass, area = areas?.[room.area]; if (!area) return;
+    if (!room.name || room.name === this.t("newRoom")) room.name = area.name;
+    const here = Object.values(entities || {}).filter((e) => (e.area_id || devices?.[e.device_id]?.area_id) === room.area && !e.hidden && states[e.entity_id]);
+    if (!room.lights?.length) { const l = here.filter((e) => e.entity_id.startsWith("light.") && !e.entity_category).map((e) => e.entity_id); if (l.length) room.lights = l; }
+    if (!room.temperature) room.temperature = area.temperature_entity_id || here.find((e) => states[e.entity_id].attributes.device_class === "temperature" && !e.entity_category)?.entity_id; if (!room.temperature) delete room.temperature;
+  }
+}
