@@ -1,7 +1,7 @@
 /* Plan 3D Maison : carte Lovelace (licence MIT). */
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { T, floor, furniture, person, wall } from "./scene.js";
-import { EXAMPLE, LAMPS, bounds, normalize, roomAt, roomOf, spot, walls } from "./plan.js";
+import { EXAMPLE, LAMPS, bounds, normalize, roomAt, roomGroupKey, roomOf, spot, walls } from "./plan.js";
 
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const COLORS = ["#7a4fd6", "#d6447a", "#1f8f7a", "#d67a1f", "#2f74d0", "#8a8f1f"];
@@ -60,7 +60,9 @@ export class Plan3dMaison extends HTMLElement {
     this._items = this._plan.furniture.map((f) => { const o = furniture(f); o.traverse((m) => { m.userData.item = f; }); scene.add(o); return { f, o }; });
     // Une lampe par pièce éclairée, au plus huit : au-delà, une tablette rame.
     this._bulbs = rooms.slice(0, 8).map((room) => { const l = new T.PointLight("#ffd9a0", 0, Math.max(room.w, room.h) * 1.6, 1.6); l.position.set(room.x + room.w / 2, 1.9, room.y + room.h / 2); scene.add(l); return l; });
-    this._labels = rooms.map((room, i) => { const el = document.createElement("button"); el.className = "nom"; el.onclick = () => this._tapRoom(i); host.append(el); return { el, at: new T.Vector3(room.x + room.w / 2, 0.1, room.y + room.h * 0.86) }; });
+    const mainByGroup = new Map();
+    rooms.forEach((room, i) => { const k = roomGroupKey(room); if (!k) return; const prev = mainByGroup.get(k); if (prev == null || room.w * room.h > rooms[prev].w * rooms[prev].h) mainByGroup.set(k, i); });
+    this._labels = rooms.map((room, i) => { const k = roomGroupKey(room), show = !k || mainByGroup.get(k) === i; const el = document.createElement("button"); el.className = "nom"; el.onclick = () => this._tapRoom(i); if (!show) el.hidden = true; host.append(el); return { el, show, at: new T.Vector3(room.x + room.w / 2, 0.1, room.y + room.h * 0.86) }; });
     this.shadowRoot.querySelectorAll(".outil").forEach((el) => { el.onclick = () => this._look(el.dataset.v); });
     let down; r.domElement.addEventListener("pointerdown", (e) => { down = [e.clientX, e.clientY]; });
     r.domElement.addEventListener("pointerup", (e) => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 7) this._tap(e); });
@@ -91,9 +93,9 @@ export class Plan3dMaison extends HTMLElement {
       const on = this._lit(room), bulb = this._bulbs[i], tint = on && this._tint(on[0]);
       if (bulb) { bulb.intensity = on ? 9 * Math.max(...on.map((s) => (s.attributes.brightness ?? 255) / 255)) : 0; if (on) bulb.color.copy(tint); }
       this._floors[i].material.emissive.copy(on ? tint : new T.Color(0)).multiplyScalar(on ? 0.07 : 1);
-      const temp = this._state(room.temperature), { el } = this._labels[i], value = temp && !BAD.has(temp.state) ? `${(+temp.state).toLocaleString(this._hass.language, { maximumFractionDigits: 1 })} ${temp.attributes.unit_of_measurement || "°C"}` : "";
+      const temp = this._state(room.temperature), { el, show } = this._labels[i], value = temp && !BAD.has(temp.state) ? `${(+temp.state).toLocaleString(this._hass.language, { maximumFractionDigits: 1 })} ${temp.attributes.unit_of_measurement || "°C"}` : "";
       const html = `${esc(room.name || "")}${value ? `<small>${esc(value)}</small>` : ""}`; if (el._html !== html) el.innerHTML = el._html = html;
-      el.classList.toggle("on", !!on); el.style.display = room.name || value ? "" : "none"; if (room.lights.length) el.setAttribute("aria-pressed", String(!!on));
+      el.classList.toggle("on", !!on); el.style.display = show && (room.name || value) ? "" : "none"; if (room.lights.length) el.setAttribute("aria-pressed", String(!!on));
     });
     for (const { f, o } of this._items) {
       const s = this._state(f.entity), on = s && !["off", "unavailable", "unknown", "standby", "idle"].includes(s.state);

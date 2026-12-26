@@ -5,11 +5,12 @@ export const SEATS = ["canape", "fauteuil", "chaise", "lit"];
 /* Taille de chaque meuble : [largeur, profondeur, hauteur]. */
 export const CATALOG = {
   canape: [2, 0.9, 0.8], fauteuil: [0.9, 0.85, 0.8], lit: [1.6, 2, 0.5], table: [1.4, 0.8, 0.75], basse: [1, 0.6, 0.4], chaise: [0.45, 0.45, 0.9],
-  bureau: [1.4, 0.7, 0.75], armoire: [1.2, 0.6, 1.9], etagere: [0.9, 0.3, 1.8], cuisine: [2, 0.6, 0.9], frigo: [0.6, 0.65, 1.8], tele: [1.4, 0.35, 1.1],
+  bureau: [1.4, 0.7, 0.75], armoire: [1.2, 0.6, 1.9], etagere: [0.9, 0.3, 1.8], bibliotheque: [1.2, 0.35, 2], commode: [1, 0.45, 0.85], vitrine: [0.9, 0.4, 1.9], cheminee: [1.2, 0.45, 1.15],
+  cuisine: [2, 0.6, 0.9], frigo: [0.6, 0.65, 1.8], tele: [1.4, 0.35, 1.1],
   baignoire: [1.7, 0.75, 0.55], douche: [0.9, 0.9, 2], wc: [0.4, 0.65, 0.8], lavabo: [0.6, 0.45, 0.85], machine: [0.6, 0.6, 0.85],
-  lampadaire: [0.35, 0.35, 1.6], suspension: [0.4, 0.4, 2.1], plante: [0.5, 0.5, 1.2], tapis: [2, 1.4, 0.02], voiture: [1.8, 4.2, 1.45], scooter: [0.6, 1.8, 1.1], clim: [0.9, 0.25, 2.1],
+  lampadaire: [0.35, 0.35, 1.6], suspension: [0.4, 0.4, 2.1], applique: [0.22, 0.14, 1.65], plante: [0.5, 0.5, 1.2], tapis: [2, 1.4, 0.02], voiture: [1.8, 4.2, 1.45], scooter: [0.6, 1.8, 1.1], clim: [0.9, 0.25, 2.1],
 };
-export const LAMPS = ["lampadaire", "suspension"];
+export const LAMPS = ["lampadaire", "suspension", "applique"];
 
 const num = (v, d = 0) => (Number.isFinite(+v) ? +v : d);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -22,7 +23,7 @@ export function normalize(config = {}) {
     wall: clamp(num(config.wall_height, 1.2), 0.1, 2.6),
     rooms: list(config.rooms).map((r) => ({ ...r, x: num(r.x), y: num(r.y), w: clamp(num(r.w, 3), 0.5, 40), h: clamp(num(r.h, 3), 0.5, 40), floor: FLOORS.includes(r.floor) ? r.floor : "parquet", lights: [].concat(r.lights || []).filter(Boolean) })),
     furniture: list(config.furniture).filter((f) => CATALOG[f.type]).map((f) => ({ ...f, x: num(f.x), y: num(f.y), r: num(f.r) })),
-    openings: list(config.openings).map((o) => ({ ...o, kind: o.kind === "window" ? "window" : "door", x: num(o.x), y: num(o.y), w: clamp(num(o.w, 0.9), 0.4, 12), dir: o.dir === "v" ? "v" : "h" })),
+    openings: list(config.openings).map((o) => ({ ...o, kind: o.kind === "window" || o.kind === "french_door" ? o.kind : "door", x: num(o.x), y: num(o.y), w: clamp(num(o.w, 0.9), 0.4, 12), dir: o.dir === "v" ? "v" : "h" })),
     people: Array.isArray(config.people) ? config.people : null,
   };
 }
@@ -33,39 +34,51 @@ export function bounds(rooms) {
   return { x, y, w: Math.max(...rooms.map((r) => r.x + r.w)) - x, h: Math.max(...rooms.map((r) => r.y + r.h)) - y };
 }
 
-/* Murs : bords des pièces, réunis quand ils se touchent, puis percés par les portes et fenêtres.
-   Résultat : { dir, at, from, to, kind } avec kind « wall », « window » (allège) ou « door » (vide, non renvoyé). */
+/* Murs : bords des pièces, réunis quand ils se touchent, ouverts entre blocs d'une même pièce (en L…), puis percés par les portes et fenêtres.
+   Résultat : { dir, at, from, to, kind } avec kind « wall », « window » (allège), « french_door » (porte-fenêtre) ou « door » (vide, non renvoyé). */
 export function walls(rooms, openings) {
   const key = (v) => Math.round(v * 20) / 20;
   const lines = new Map();
-  const add = (dir, at, from, to) => {
+  const add = (dir, at, from, to, side, rk) => {
     const id = `${dir}${key(at)}`;
     if (!lines.has(id)) lines.set(id, { dir, at: key(at), parts: [] });
-    lines.get(id).parts.push([key(from), key(to)]);
+    lines.get(id).parts.push({ a: key(from), b: key(to), side, rk });
   };
   for (const r of rooms) {
     if (r.outside) continue;
-    add("h", r.y, r.x, r.x + r.w); add("h", r.y + r.h, r.x, r.x + r.w);
-    add("v", r.x, r.y, r.y + r.h); add("v", r.x + r.w, r.y, r.y + r.h);
+    const rk = roomGroupKey(r);
+    add("h", r.y, r.x, r.x + r.w, -1, rk); add("h", r.y + r.h, r.x, r.x + r.w, 1, rk);
+    add("v", r.x, r.y, r.y + r.h, -1, rk); add("v", r.x + r.w, r.y, r.y + r.h, 1, rk);
   }
   const out = [];
   for (const { dir, at, parts } of lines.values()) {
-    parts.sort((a, b) => a[0] - b[0]);
+    const seams = [];
+    for (let i = 0; i < parts.length; i++) for (let j = i + 1; j < parts.length; j++) {
+      const p = parts[i], q = parts[j];
+      if (p.rk && p.rk === q.rk && p.side !== q.side) {
+        const f = Math.max(p.a, q.a), t = Math.min(p.b, q.b);
+        if (t - f > 0.01) seams.push([f, t, "door"]);
+      }
+    }
+    const segs = parts.map((p) => [p.a, p.b]).sort((a, b) => a[0] - b[0]);
     const merged = [];
-    for (const [a, b] of parts) {
+    for (const [a, b] of segs) {
       const last = merged.at(-1);
       if (last && a <= last[1] + 0.01) last[1] = Math.max(last[1], b);
       else merged.push([a, b]);
     }
-    const holes = openings.filter((o) => o.dir === dir && Math.abs((dir === "h" ? o.y : o.x) - at) < 0.3)
-      .map((o) => { const c = dir === "h" ? o.x : o.y; return [c - o.w / 2, c + o.w / 2, o.kind]; }).sort((a, b) => a[0] - b[0]);
+    const holes = [
+      ...seams,
+      ...openings.filter((o) => o.dir === dir && Math.abs((dir === "h" ? o.y : o.x) - at) < 0.3)
+        .map((o) => { const c = dir === "h" ? o.x : o.y; return [c - o.w / 2, c + o.w / 2, o.kind]; }),
+    ].sort((a, b) => a[0] - b[0]);
     for (const [a, b] of merged) {
       let pos = a;
       for (const [from, to, kind] of holes) {
         const f = Math.max(from, pos), t = Math.min(to, b);
         if (t <= f) continue;
         if (f - pos > 0.01) out.push({ dir, at, from: pos, to: f, kind: "wall" });
-        if (kind === "window") out.push({ dir, at, from: f, to: t, kind });
+        if (kind === "window" || kind === "french_door") out.push({ dir, at, from: f, to: t, kind });
         pos = t;
       }
       if (b - pos > 0.01) out.push({ dir, at, from: pos, to: b, kind: "wall" });
@@ -102,6 +115,7 @@ export function spot(room, furniture, taken = []) {
 }
 
 const fold = (s) => String(s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+export const roomGroupKey = (r) => (r?.area ? `a:${r.area}` : r?.name ? `n:${fold(r.name)}` : "");
 
 /* Pièce d'une personne : par la zone Home Assistant d'abord, par le nom sinon. */
 export function roomOf(rooms, state) {

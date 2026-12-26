@@ -5,23 +5,25 @@ const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const snap = (v) => Math.round(v * 10) / 10;
 const NAMES = {
   canape: ["Canapé", "Sofa"], fauteuil: ["Fauteuil", "Armchair"], lit: ["Lit", "Bed"], table: ["Table", "Table"], basse: ["Table basse", "Coffee table"], chaise: ["Chaise", "Chair"], bureau: ["Bureau", "Desk"], armoire: ["Armoire", "Wardrobe"], etagere: ["Étagère", "Shelf"],
+  bibliotheque: ["Bibliothèque", "Bookcase"], commode: ["Commode", "Chest of drawers"], vitrine: ["Vitrine", "Display cabinet"], cheminee: ["Cheminée", "Fireplace"],
   cuisine: ["Plan de cuisine", "Kitchen counter"], frigo: ["Frigo", "Fridge"], tele: ["Télé", "TV"], baignoire: ["Baignoire", "Bathtub"], douche: ["Douche", "Shower"], wc: ["WC", "Toilet"], lavabo: ["Lavabo", "Sink"], machine: ["Lave-linge", "Washing machine"],
-  lampadaire: ["Lampadaire", "Floor lamp"], suspension: ["Suspension", "Ceiling lamp"], plante: ["Plante", "Plant"], tapis: ["Tapis", "Rug"], voiture: ["Voiture", "Car"], scooter: ["Scooter", "Scooter"], clim: ["Climatiseur", "Air conditioner"],
+  lampadaire: ["Lampadaire", "Floor lamp"], suspension: ["Suspension", "Ceiling lamp"], applique: ["Applique murale", "Wall sconce"], plante: ["Plante", "Plant"], tapis: ["Tapis", "Rug"], voiture: ["Voiture", "Car"], scooter: ["Scooter", "Scooter"], clim: ["Climatiseur", "Air conditioner"],
   parquet: ["Parquet", "Wood"], carrelage: ["Carrelage", "Tiles"], beton: ["Béton", "Concrete"], moquette: ["Moquette", "Carpet"], terrasse: ["Terrasse", "Decking"],
 };
 const TEXT = {
-  room: ["Pièce", "Room"], door: ["Porte", "Door"], window: ["Fenêtre", "Window"], item: ["Meuble", "Furniture"], remove: ["Supprimer", "Delete"], rotate: ["Tourner", "Rotate"], undo: ["Annuler", "Undo"], example: ["Partir de l'exemple", "Start from the example"],
-  help: ["Glisse une pièce pour la déplacer, son coin pour l'agrandir. Touche un élément pour le régler.", "Drag a room to move it, its corner to resize it. Tap an item to edit it."], choose: ["Ajouter un meuble…", "Add furniture…"], general: ["Réglages de la carte", "Card settings"], newRoom: ["Nouvelle pièce", "New room"],
+  room: ["Pièce", "Room"], door: ["Porte", "Door"], window: ["Fenêtre", "Window"], french_door: ["Porte-fenêtre", "French door"], item: ["Meuble", "Furniture"], remove: ["Supprimer", "Delete"], rotate: ["Tourner", "Rotate"], undo: ["Annuler", "Undo"], example: ["Partir de l'exemple", "Start from the example"],
+  extend: ["Étendre (forme en L)", "Extend (L-shape)"], expand: ["Plein écran", "Full screen"], collapse: ["Réduire", "Close full screen"],
+  help: ["Glisse une pièce pour la déplacer, son coin pour l'agrandir. Pour une pièce en L, sélectionne-la et clique sur « Étendre » (ou donne le même nom à deux blocs collés).", "Drag a room to move it, its corner to resize it. For an L-shaped room, select it and click Extend (or give two touching blocks the same name)."], choose: ["Ajouter un meuble…", "Add furniture…"], general: ["Réglages de la carte", "Card settings"], newRoom: ["Nouvelle pièce", "New room"],
   name: ["Nom", "Name"], area: ["Pièce Home Assistant", "Home Assistant area"], floor: ["Sol", "Floor"], lights: ["Lampes", "Lights"], temperature: ["Température", "Temperature"], outside: ["Extérieur (sans murs)", "Outdoor (no walls)"], entity: ["Entité liée", "Linked entity"], w: ["Largeur (m)", "Width (m)"], h: ["Longueur (m)", "Length (m)"], r: ["Rotation (°)", "Rotation (°)"], dir: ["Sens du mur", "Wall direction"],
   title: ["Titre", "Title"], wall_height: ["Hauteur des murs (m)", "Wall height (m)"], north: ["Nord (degrés)", "North (degrees)"], view: ["Vue de départ", "Starting view"], people: ["Personnes (vide : trouvées avec Qui est où)", "People (empty: found with Qui est où)"],
 };
-const CSS = `:host{display:block}.barre,.actions{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}.actions{margin:10px 0}
+const CSS = `:host{display:block}.ed.grand{position:fixed;inset:12px;z-index:999;display:flex;flex-direction:column;padding:16px;border-radius:16px;background:var(--card-background-color,#fff);box-shadow:0 16px 60px rgba(0,0,0,.45);overflow:auto}.ed.grand svg{flex:1 1 auto;min-height:55vh;max-height:78vh}.barre,.actions{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 10px}.actions{margin:10px 0}
 button,select{min-height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--divider-color,#ccc);background:var(--card-background-color,#fff);color:var(--primary-text-color);font:600 14px/1.2 inherit;font-family:inherit;cursor:pointer}
 button:disabled{opacity:.45}button.suppr{color:var(--error-color,#c33)}button:focus-visible,select:focus-visible{outline:2px solid var(--primary-color);outline-offset:2px}
-svg{display:block;width:100%;height:auto;max-height:62vh;border-radius:14px;background:var(--secondary-background-color,#eef1f5);touch-action:none;user-select:none}
+svg{display:block;width:100%;height:auto;min-height:360px;max-height:76vh;border-radius:14px;background:var(--secondary-background-color,#eef1f5);touch-action:none;user-select:none}
 .aide{font-size:14px;line-height:1.45;color:var(--secondary-text-color);margin:10px 0}h3{font-size:16px;margin:14px 0 8px}
 .piece{fill:var(--card-background-color,#fff);stroke:var(--primary-text-color);stroke-width:.07;cursor:move}.piece.dehors{stroke-dasharray:.2 .14}.meuble{fill:color-mix(in srgb,var(--primary-color,#0a84c6) 24%,var(--card-background-color,#fff));stroke:var(--primary-color,#0a84c6);stroke-width:.03;cursor:move}
-.avant{stroke:var(--primary-color,#0a84c6);stroke-width:.07}.porte{stroke:var(--warning-color,#c77700);stroke-width:.17;cursor:move}.fenetre{stroke:#3aa7dd;stroke-width:.17;cursor:move}.sel{stroke:var(--accent-color,#e0457b)!important;stroke-width:.1}
+.avant{stroke:var(--primary-color,#0a84c6);stroke-width:.07}.porte{stroke:var(--warning-color,#c77700);stroke-width:.17;cursor:move}.fenetre{stroke:#3aa7dd;stroke-width:.17;cursor:move}.porte-fenetre{stroke:#0f9d8a;stroke-width:.18;stroke-dasharray:.24 .1;cursor:move}.sel{stroke:var(--accent-color,#e0457b)!important;stroke-width:.1}
 .prise{stroke:transparent;stroke-width:.6;cursor:move}.coin{fill:var(--accent-color,#e0457b);cursor:nwse-resize}text{font-size:.34px;font-weight:600;fill:var(--primary-text-color);text-anchor:middle;pointer-events:none}.cote{font-size:.26px;font-weight:400;opacity:.75}.grille{stroke:var(--divider-color,#ccc);stroke-width:.012}`;
 
 export class Plan3dMaisonEditor extends HTMLElement {
@@ -47,7 +49,9 @@ export class Plan3dMaisonEditor extends HTMLElement {
   _action(a) {
     const c = this._config, b = bounds(normalize(c).rooms), cx = snap(b.x + b.w / 2), cy = snap(b.y + b.h / 2), sel = this._sel;
     if (a === "room") this._change(() => { c.rooms.push({ name: this.t("newRoom"), x: c.rooms.length ? snap(b.x + b.w) : 0, y: snap(b.y), w: 3, h: 3, floor: "parquet" }); this._sel = ["rooms", c.rooms.length - 1]; });
-    else if (a === "door" || a === "window") this._change(() => { const r = c.rooms[sel?.[0] === "rooms" ? sel[1] : 0]; c.openings.push({ kind: a, x: r ? snap(r.x + r.w / 2) : cx, y: r ? r.y : cy, w: a === "door" ? 0.9 : 1.2, dir: "h" }); this._sel = ["openings", c.openings.length - 1]; });
+    else if (a === "extend" && sel?.[0] === "rooms") this._change(() => { const r = c.rooms[sel[1]]; c.rooms.push({ ...structuredClone(r), x: snap(r.x + r.w), y: snap(r.y), w: Math.max(1.5, snap(r.w / 2)), h: Math.max(1.5, snap(r.h / 2)) }); this._sel = ["rooms", c.rooms.length - 1]; });
+    else if (a === "expand") { this._grand = !this._grand; this._render(); }
+    else if (a === "door" || a === "window" || a === "french_door") this._change(() => { const r = c.rooms[sel?.[0] === "rooms" ? sel[1] : 0]; c.openings.push({ kind: a, x: r ? snap(r.x + r.w / 2) : cx, y: r ? r.y : cy, w: a === "door" ? 0.9 : a === "french_door" ? 1.4 : 1.2, dir: "h" }); this._sel = ["openings", c.openings.length - 1]; });
     else if (a.startsWith("item:")) this._change(() => { const r = c.rooms[sel?.[0] === "rooms" ? sel[1] : -1]; c.furniture.push({ type: a.slice(5), x: r ? snap(r.x + r.w / 2) : cx, y: r ? snap(r.y + r.h / 2) : cy, r: 0 }); this._sel = ["furniture", c.furniture.length - 1]; });
     else if (a === "remove" && sel) this._change(() => { c[sel[0]].splice(sel[1], 1); this._sel = null; });
     else if (a === "rotate" && sel) this._change(() => { const o = c[sel[0]][sel[1]]; if (sel[0] === "openings") o.dir = o.dir === "v" ? "h" : "v"; else o.r = ((+o.r || 0) + 90) % 360; });
@@ -105,7 +109,7 @@ export class Plan3dMaisonEditor extends HTMLElement {
     p.rooms.forEach((r, i) => { g += `<rect class="piece${r.outside ? " dehors" : ""}${is("rooms", i)}" data-o="rooms:${i}" x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}"/>`; });
     this._config.furniture.forEach((f, i) => { if (!CATALOG[f.type]) return; const [fw, fd] = CATALOG[f.type]; g += `<g transform="translate(${+f.x || 0} ${+f.y || 0}) rotate(${+f.r || 0})"><rect class="meuble${is("furniture", i)}" data-o="furniture:${i}" x="${-fw / 2}" y="${-fd / 2}" width="${fw}" height="${fd}" rx=".06"><title>${esc(this.t(f.type))}</title></rect><line class="avant" x1="${-fw / 5}" x2="${fw / 5}" y1="${fd / 2}" y2="${fd / 2}"/></g>`; });
     p.rooms.forEach((r) => { g += `<text x="${r.x + r.w / 2}" y="${r.y + 0.5}">${esc(r.name || "")}</text><text class="cote" x="${r.x + r.w / 2}" y="${r.y + 0.84}">${m1(r.w)} × ${m1(r.h)} m</text>`; });
-    p.openings.forEach((o, i) => { const d = o.w / 2, at = o.dir === "h" ? `x1="${o.x - d}" x2="${o.x + d}" y1="${o.y}" y2="${o.y}"` : `x1="${o.x}" x2="${o.x}" y1="${o.y - d}" y2="${o.y + d}"`; g += `<line class="${o.kind === "door" ? "porte" : "fenetre"}${is("openings", i)}" ${at}/><line class="prise" data-o="openings:${i}" ${at}/>`; });
+    p.openings.forEach((o, i) => { const d = o.w / 2, at = o.dir === "h" ? `x1="${o.x - d}" x2="${o.x + d}" y1="${o.y}" y2="${o.y}"` : `x1="${o.x}" x2="${o.x}" y1="${o.y - d}" y2="${o.y + d}"`, cls = o.kind === "door" ? "porte" : o.kind === "french_door" ? "porte-fenetre" : "fenetre"; g += `<line class="${cls}${is("openings", i)}" ${at}/><line class="prise" data-o="openings:${i}" ${at}/>`; });
     if (list === "rooms" && p.rooms[n]) { const r = p.rooms[n]; g += `<circle class="coin" data-o="rooms:${n}:c" cx="${r.x + r.w}" cy="${r.y + r.h}" r=".28"/>`; }
     const svg = this.shadowRoot.querySelector("svg"); svg.setAttribute("viewBox", this._box.join(" ")); svg.innerHTML = g;
   }
@@ -115,7 +119,7 @@ export class Plan3dMaisonEditor extends HTMLElement {
     const list = this._sel?.[0], type = list === "furniture" && this._config.furniture[this._sel[1]]?.type;
     if (list === "rooms") return [{ name: "name", selector: { text: {} } }, { name: "area", selector: { area: {} } }, pick("floor", FLOORS), { type: "grid", name: "", schema: [n("w", 0.5, 40), n("h", 0.5, 40)] }, { name: "lights", selector: { entity: { domain: "light", multiple: true } } }, { name: "temperature", selector: { entity: { domain: "sensor", device_class: "temperature" } } }, { name: "outside", selector: { boolean: {} } }];
     if (list === "openings") return [n("w", 0.4, 12), { name: "dir", selector: { select: { options: [{ value: "h", label: "↔" }, { value: "v", label: "↕" }] } } }];
-    if (type) return [{ name: "entity", selector: { entity: { domain: { lampadaire: "light", suspension: "light", tele: "media_player", clim: "climate" }[type] } } }, n("r", 0, 345, 15)];
+    if (type) return [{ name: "entity", selector: { entity: { domain: { lampadaire: "light", suspension: "light", applique: "light", tele: "media_player", clim: "climate" }[type] } } }, n("r", 0, 345, 15)];
     return [{ name: "title", selector: { text: {} } }, n("wall_height", 0.1, 2.6), n("north", 0, 359, 1), { name: "view", selector: { select: { options: [{ value: "biais", label: "3D" }, { value: "dessus", label: "2D" }] } } }, { name: "people", selector: { entity: { domain: "sensor", multiple: true } } }];
   }
 
@@ -123,9 +127,9 @@ export class Plan3dMaisonEditor extends HTMLElement {
     if (!this._config) return;
     const [list, n] = this._sel || [], o = list && this._config[list][n]; if (list && !o) this._sel = null;
     const b = (a, label, cls = "", off = false) => `<button type="button" data-a="${a}" class="${cls}" ${off ? "disabled" : ""}>${esc(this.t(label))}</button>`;
-    const heading = !o ? this.t("general") : list === "rooms" ? o.name || this.t("room") : list === "openings" ? this.t(o.kind === "window" ? "window" : "door") : this.t(o.type);
-    this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="barre">${b("room", "room")}${b("door", "door")}${b("window", "window")}<select id="meuble" aria-label="${esc(this.t("choose"))}"><option value="">${esc(this.t("choose"))}</option>${Object.keys(CATALOG).map((k) => `<option value="${k}">${esc(this.t(k))}</option>`).join("")}</select>${b("undo", "undo", "", !this._past.length)}${this._config.rooms.length ? "" : b("example", "example")}</div>
-      <svg preserveAspectRatio="xMidYMid meet" role="img" aria-label="Plan"></svg>${o ? `<div class="actions">${list === "rooms" ? "" : b("rotate", "rotate")}${b("remove", "remove", "suppr")}</div>` : `<p class="aide">${esc(this.t("help"))}</p>`}<h3>${esc(heading)}</h3><ha-form></ha-form>`;
+    const heading = !o ? this.t("general") : list === "rooms" ? o.name || this.t("room") : list === "openings" ? this.t(o.kind) : this.t(o.type);
+    this.shadowRoot.innerHTML = `<style>${CSS}</style><div class="ed${this._grand ? " grand" : ""}"><div class="barre">${b("room", "room")}${b("door", "door")}${b("window", "window")}${b("french_door", "french_door")}<select id="meuble" aria-label="${esc(this.t("choose"))}"><option value="">${esc(this.t("choose"))}</option>${Object.keys(CATALOG).map((k) => `<option value="${k}">${esc(this.t(k))}</option>`).join("")}</select>${b("undo", "undo", "", !this._past.length)}${b("expand", this._grand ? "collapse" : "expand")}${this._config.rooms.length ? "" : b("example", "example")}</div>
+      <svg preserveAspectRatio="xMidYMid meet" role="img" aria-label="Plan"></svg>${o ? `<div class="actions">${list === "rooms" ? b("extend", "extend") : b("rotate", "rotate")}${b("remove", "remove", "suppr")}</div>` : `<p class="aide">${esc(this.t("help"))}</p>`}<h3>${esc(heading)}</h3><ha-form></ha-form></div>`;
     this._svg();
     const form = this.shadowRoot.querySelector("ha-form"), target = o || this._config;
     form.hass = this._hass; form.data = o ? { ...o, lights: [].concat(o.lights || []) } : { wall_height: 1.2, north: 0, view: "biais", ...target }; form.schema = this._schema(); form.computeLabel = (s) => this.t(s.name);

@@ -44,3 +44,13 @@ test("une personne n'est posée ni dans un meuble ni sur une autre", () => {
 test("tous les meubles de l'exemple existent et tiennent dans une pièce", () => {
   for (const f of EXAMPLE.furniture) { assert.ok(CATALOG[f.type]); assert.ok(roomAt(EXAMPLE.rooms, f.x, f.y) >= 0, f.type); }
 });
+test("deux blocs d'une même pièce en L n'ont pas de mur intérieur commun", () => {
+  const L1 = { name: "Salon", x: 0, y: 0, w: 4, h: 3 }, L2 = { name: "Salon", x: 4, y: 0, w: 2, h: 2 };
+  const w = walls([L1, L2], []);
+  assert.deepEqual(w.filter((s) => s.dir === "v" && s.at === 4).map((s) => [s.from, s.to]), [[2, 3]]);
+});
+test("une porte-fenêtre est conservée et les nouveaux meubles sont au catalogue", () => {
+  const w = walls([A], normalize({ openings: [{ kind: "french_door", x: 2, y: 0, w: 1.4, dir: "h" }] }).openings);
+  assert.equal(w.filter((s) => s.kind === "french_door").length, 1);
+  for (const t of ["bibliotheque", "commode", "vitrine", "cheminee", "applique"]) assert.ok(CATALOG[t], t);
+});
