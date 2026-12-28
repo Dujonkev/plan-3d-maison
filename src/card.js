@@ -62,10 +62,29 @@ export class Plan3dMaison extends HTMLElement {
     this._bulbs = rooms.slice(0, 8).map((room) => { const l = new T.PointLight("#ffd9a0", 0, Math.max(room.w, room.h) * 1.6, 1.6); l.position.set(room.x + room.w / 2, 1.9, room.y + room.h / 2); scene.add(l); return l; });
     const mainByGroup = new Map();
     rooms.forEach((room, i) => { const k = roomGroupKey(room); if (!k) return; const prev = mainByGroup.get(k); if (prev == null || room.w * room.h > rooms[prev].w * rooms[prev].h) mainByGroup.set(k, i); });
-    this._labels = rooms.map((room, i) => { const k = roomGroupKey(room), show = !k || mainByGroup.get(k) === i; const el = document.createElement("button"); el.className = "nom"; el.onclick = () => this._tapRoom(i); if (!show) el.hidden = true; host.append(el); return { el, show, at: new T.Vector3(room.x + room.w / 2, 0.1, room.y + room.h * 0.86) }; });
+    this._labels = rooms.map((room, i) => {
+      const k = roomGroupKey(room), show = !k || mainByGroup.get(k) === i;
+      const el = document.createElement("button"); el.className = "nom";
+      let clickTimer = 0;
+      el.onclick = () => { clearTimeout(clickTimer); clickTimer = setTimeout(() => { clickTimer = 0; this._tapRoom(i); }, 240); };
+      el.ondblclick = (ev) => { ev.preventDefault(); clearTimeout(clickTimer); clickTimer = 0; this._moreRoom(i); };
+      if (!show) el.hidden = true; host.append(el);
+      return { el, show, at: new T.Vector3(room.x + room.w / 2, 0.1, room.y + room.h * 0.86) };
+    });
     this.shadowRoot.querySelectorAll(".outil").forEach((el) => { el.onclick = () => this._look(el.dataset.v); });
-    let down; r.domElement.addEventListener("pointerdown", (e) => { down = [e.clientX, e.clientY]; });
-    r.domElement.addEventListener("pointerup", (e) => { if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 7) this._tap(e); });
+    let down, tapTimer = 0;
+    r.domElement.addEventListener("pointerdown", (e) => { down = [e.clientX, e.clientY]; });
+    r.domElement.addEventListener("pointerup", (e) => {
+      if (down && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 7) {
+        clearTimeout(tapTimer);
+        tapTimer = setTimeout(() => { tapTimer = 0; this._tap(e, false); }, 240);
+      }
+    });
+    r.domElement.addEventListener("dblclick", (e) => {
+      e.preventDefault();
+      clearTimeout(tapTimer); tapTimer = 0;
+      this._tap(e, true);
+    });
     this._ro = new ResizeObserver(() => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; r.setSize(w, h, false); this._camera.aspect = w / h; this._camera.updateProjectionMatrix(); if (!this._placed) { this._placed = true; this._look(this._raw.view || "biais"); } this._draw(); });
     if (view) { this._camera.position.copy(view.p); c.target.copy(view.t); c.update(); } else this._placed = false;
     this._ro.observe(host); this._sync();
@@ -126,20 +145,21 @@ export class Plan3dMaison extends HTMLElement {
     for (const [id, p] of this._people) if (!ids.includes(id)) p.o.visible = false;
   }
 
-  _tap(e) {
+  _tap(e, openProps = false) {
     const rect = this._renderer.domElement.getBoundingClientRect(), ray = new T.Raycaster();
     ray.setFromCamera(new T.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1, 1 - ((e.clientY - rect.top) / rect.height) * 2), this._camera);
     for (const { object, point } of ray.intersectObjects(this._scene.children, true)) {
       if (!object.visible || object === this._ground) continue;
       if (object.userData.entity) return this._more(object.userData.entity);
       const f = object.userData.item;
-      if (f?.entity) return LAMPS.includes(f.type) ? this._toggle([f.entity]) : this._more(f.entity);
+      if (f?.entity) return openProps || !LAMPS.includes(f.type) ? this._more(f.entity) : this._toggle([f.entity]);
       const i = roomAt(this._plan.rooms, point.x, point.z);
-      if (this._floors.includes(object) && i >= 0) return this._tapRoom(i);
+      if (this._floors.includes(object) && i >= 0) return openProps ? this._moreRoom(i) : this._tapRoom(i);
       if (this._floors.includes(object)) return;
     }
   }
   _tapRoom(i) { const room = this._plan.rooms[i]; if (room.lights.length) this._toggle(room.lights); else if (room.temperature) this._more(room.temperature); }
+  _moreRoom(i) { const room = this._plan.rooms[i]; if (room.lights.length) this._more(room.lights[0]); else if (room.temperature) this._more(room.temperature); }
   _toggle(ids) { const on = ids.some((id) => this._state(id)?.state === "on"); this._hass.callService("light", on ? "turn_off" : "turn_on", {}, { entity_id: ids }).catch(() => {}); }
   _more(entityId) { this.dispatchEvent(new CustomEvent("hass-more-info", { bubbles: true, composed: true, detail: { entityId } })); }
 

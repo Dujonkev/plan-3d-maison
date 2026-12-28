@@ -1,16 +1,17 @@
 /* Géométrie du plan : aucune dépendance, testable seule. Unité : le mètre. */
-export const FLOORS = ["parquet", "carrelage", "beton", "moquette", "terrasse"];
+export const FLOORS = ["parquet", "carrelage", "beton", "moquette", "terrasse", "gazon"];
 export const SEATS = ["canape", "fauteuil", "chaise", "lit", "lit_90"];
 
 /* Taille de chaque meuble : [largeur, profondeur, hauteur]. */
 export const CATALOG = {
-  canape: [2, 0.9, 0.8], fauteuil: [0.9, 0.85, 0.8], lit: [1.6, 2, 0.5], lit_90: [0.9, 2, 0.5], table: [1.4, 0.8, 0.75], basse: [1, 0.6, 0.4], chaise: [0.45, 0.45, 0.9],
+  canape: [2, 0.9, 0.8], fauteuil: [0.9, 0.85, 0.8], lit: [1.6, 2, 0.5], lit_90: [0.9, 2, 0.5], table: [1.4, 0.8, 0.75], table_ronde: [1.2, 1.2, 0.75], basse: [1, 0.6, 0.4], chaise: [0.45, 0.45, 0.9],
   bureau: [1.4, 0.7, 0.75], armoire: [1.2, 0.6, 1.9], etagere: [0.9, 0.3, 1.8], bibliotheque: [1.2, 0.35, 2], commode: [1, 0.45, 0.85], vitrine: [0.9, 0.4, 1.9], cheminee: [1.2, 0.45, 1.15],
+  escalier: [1, 2.6, 2.4], escalier_l: [1.8, 2.2, 2.4],
   cuisine: [2, 0.6, 0.9], plan_travail: [1.2, 0.6, 0.9], frigo: [0.6, 0.65, 1.8], tele: [1.4, 0.35, 1.1],
   baignoire: [1.7, 0.75, 0.55], douche: [0.9, 0.9, 2], wc: [0.4, 0.65, 0.8], lavabo: [0.6, 0.45, 0.85], machine: [0.6, 0.6, 0.85],
-  lampadaire: [0.35, 0.35, 1.6], suspension: [0.4, 0.4, 2.1], applique: [0.22, 0.14, 1.65], plante: [0.5, 0.5, 1.2], tapis: [2, 1.4, 0.02], voiture: [1.8, 4.2, 1.45], scooter: [0.6, 1.8, 1.1], clim: [0.9, 0.25, 2.1],
+  lampadaire: [0.35, 0.35, 1.6], suspension: [0.4, 0.4, 2.1], applique: [0.22, 0.14, 1.65], lampe_jardin: [0.25, 0.25, 0.75], plante: [0.5, 0.5, 1.2], tapis: [2, 1.4, 0.02], voiture: [1.8, 4.2, 1.45], scooter: [0.6, 1.8, 1.1], clim: [0.9, 0.25, 2.1],
 };
-export const LAMPS = ["lampadaire", "suspension", "applique"];
+export const LAMPS = ["lampadaire", "suspension", "applique", "lampe_jardin"];
 
 const num = (v, d = 0) => (Number.isFinite(+v) ? +v : d);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));

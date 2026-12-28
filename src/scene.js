@@ -26,15 +26,49 @@ const BUILD = {
   canape: (w, d) => seat(w, d, CLOTH), fauteuil: (w, d) => seat(w, d, CLOTH),
   lit: (w, d) => [box(w, 0.25, d, WOOD, 0, 0.05), box(w, 0.75, 0.08, WOOD, 0, 0, -d / 2 + 0.04), box(w - 0.08, 0.2, d - 0.1, WHITE, 0, 0.3), box(w - 0.04, 0.06, d * 0.62, "#8c7fb5", 0, 0.48, d * 0.18), box(w * 0.4, 0.12, 0.38, CREAM, -w * 0.23, 0.5, -d / 2 + 0.32), box(w * 0.4, 0.12, 0.38, CREAM, w * 0.23, 0.5, -d / 2 + 0.32)],
   lit_90: (w, d) => [box(w, 0.25, d, WOOD, 0, 0.05), box(w, 0.75, 0.08, WOOD, 0, 0, -d / 2 + 0.04), box(w - 0.08, 0.2, d - 0.1, WHITE, 0, 0.3), box(w - 0.04, 0.06, d * 0.62, "#8c7fb5", 0, 0.48, d * 0.18), box(w * 0.65, 0.12, 0.38, CREAM, 0, 0.5, -d / 2 + 0.32)],
-  table: (w, d, h) => [box(w, 0.05, d, WOOD, 0, h - 0.05), ...legs(w, d, h - 0.05, WOOD)], basse: (w, d, h) => [box(w, 0.06, d, WOOD, 0, h - 0.06), ...legs(w, d, h - 0.06, DARK)],
+  table: (w, d, h) => [box(w, 0.05, d, WOOD, 0, h - 0.05), ...legs(w, d, h - 0.05, WOOD)],
+  table_ronde: (w, _d, h) => [cyl(w / 2, w / 2, 0.05, WOOD, 0, h - 0.05, 0, 28), cyl(w / 2 - 0.05, w / 2 - 0.05, 0.04, "#8a5d36", 0, h - 0.09, 0, 28), cyl(0.08, 0.11, h - 0.13, "#7a502d", 0, 0.04, 0, 16), box(w * 0.58, 0.04, 0.09, "#7a502d", 0, 0), box(0.09, 0.04, w * 0.58, "#7a502d", 0, 0)],
+  basse: (w, d, h) => [box(w, 0.06, d, WOOD, 0, h - 0.06), ...legs(w, d, h - 0.06, DARK)],
   chaise: (w, d, h) => [box(w, 0.05, d, WOOD, 0, 0.44), box(w, h - 0.5, 0.05, WOOD, 0, 0.5, -d / 2 + 0.03), ...legs(w, d, 0.44, WOOD, 0.02)],
-  bureau: (w, d, h) => [box(w, 0.05, d, WOOD, 0, h - 0.05), ...legs(w, d, h - 0.05, DARK), box(0.62, 0.36, 0.03, mat("#12161f", { emissive: "#3d6fd8", emissiveIntensity: 0.35 }), 0, h + 0.1, -d / 2 + 0.16), box(0.06, 0.12, 0.06, DARK, 0, h, -d / 2 + 0.16), box(0.42, 0.02, 0.14, DARK, 0, h, 0.06)],
+  bureau: (w, d, h) => [box(w, 0.05, d, "#8a5a36", 0, h - 0.05), box(w - 0.06, 0.03, d - 0.06, "#6d4528", 0, h - 0.08), box(0.36, h - 0.08, d - 0.08, "#7c5030", w / 2 - 0.22, 0), ...[0, 1, 2].flatMap((i) => [box(0.3, (h - 0.18) / 3 - 0.02, 0.02, "#9a6842", w / 2 - 0.22, 0.06 + i * ((h - 0.18) / 3), d / 2 - 0.03), box(0.09, 0.018, 0.025, "#d4af37", w / 2 - 0.22, 0.06 + (i + 0.5) * ((h - 0.18) / 3), d / 2 - 0.015)]), cyl(0.03, 0.03, h - 0.08, "#6d4528", -w / 2 + 0.08, 0, -d / 2 + 0.08, 12), cyl(0.03, 0.03, h - 0.08, "#6d4528", -w / 2 + 0.08, 0, d / 2 - 0.08, 12), box(0.62, 0.36, 0.03, mat("#12161f", { emissive: "#3d6fd8", emissiveIntensity: 0.35 }), -0.1, h + 0.1, -d / 2 + 0.16), box(0.06, 0.12, 0.06, DARK, -0.1, h, -d / 2 + 0.16), box(0.42, 0.02, 0.14, DARK, -0.1, h, 0.06)],
   armoire: (w, d, h) => [box(w, h, d, WHITE), box(0.015, h - 0.1, 0.01, STEEL, 0, 0.05, d / 2 + 0.005), box(0.02, 0.3, 0.03, STEEL, -0.07, h / 2, d / 2 + 0.015), box(0.02, 0.3, 0.03, STEEL, 0.07, h / 2, d / 2 + 0.015)],
   etagere: (w, d, h) => [box(0.04, h, d, WOOD, -w / 2), box(0.04, h, d, WOOD, w / 2), ...[0, 1, 2, 3, 4].map((i) => box(w, 0.04, d, WOOD, 0, (i * (h - 0.04)) / 4)), ...[0, 1, 2, 3].flatMap((i) => ["#c4573f", "#3f7fa8", "#d8a23a", "#5a8a5f"].map((c, j) => box(0.06 + ((i + j) % 3) * 0.02, 0.24 + ((i * j) % 3) * 0.04, d * 0.7, c, -w / 2 + 0.14 + j * 0.12 + i * 0.05, (i * (h - 0.04)) / 4 + 0.04)))],
   bibliotheque: (w, d, h) => [box(w, h, 0.03, "#7d5434", 0, 0, -d / 2 + 0.015), box(0.05, h, d, WOOD, -w / 2 + 0.025), box(0.05, h, d, WOOD, w / 2 - 0.025), ...[0, 1, 2, 3, 4, 5].map((i) => box(w, 0.04, d, WOOD, 0, (i * (h - 0.04)) / 5)), ...[0, 1, 2, 3, 4].flatMap((i) => ["#b94a3e", "#3b6ea5", "#d9a036", "#4e8357", "#7d5ba6"].map((c, j) => box(0.07 + ((i + j) % 3) * 0.02, 0.22 + ((i + j * 2) % 3) * 0.04, d * 0.68, c, -w / 2 + 0.16 + j * 0.19, (i * (h - 0.04)) / 5 + 0.04, 0.02)))],
-  commode: (w, d, h) => [box(w - 0.04, h - 0.04, d - 0.02, WOOD), box(w + 0.02, 0.04, d + 0.02, "#8f613b", 0, h - 0.04), ...[0, 1, 2].flatMap((i) => [box(w - 0.1, (h - 0.14) / 3 - 0.02, 0.02, CREAM, 0, 0.06 + i * ((h - 0.14) / 3), d / 2), box(0.14, 0.02, 0.03, STEEL, -w * 0.2, 0.06 + (i + 0.5) * ((h - 0.14) / 3), d / 2 + 0.015), box(0.14, 0.02, 0.03, STEEL, w * 0.2, 0.06 + (i + 0.5) * ((h - 0.14) / 3), d / 2 + 0.015)])],
-  vitrine: (w, d, h) => [box(w, h, 0.03, WHITE, 0, 0, -d / 2 + 0.015), box(0.05, h, d, WHITE, -w / 2 + 0.025), box(0.05, h, d, WHITE, w / 2 - 0.025), box(w, 0.05, d, WHITE, 0, 0), box(w, 0.05, d, WHITE, 0, h - 0.05), ...[1, 2, 3].map((i) => box(w - 0.1, 0.02, d - 0.08, mat("#d2e8f5", { transparent: true, opacity: 0.45 }), 0, (i * h) / 4)), box(w - 0.1, h - 0.1, 0.02, mat("#bfe3ee", { transparent: true, opacity: 0.28, roughness: 0.1 }), 0, 0.05, d / 2 - 0.01), box(0.02, 0.26, 0.03, STEEL, w / 2 - 0.08, h * 0.5, d / 2 + 0.015)],
+  commode: (w, d, h) => [...legs(w - 0.04, d - 0.04, 0.08, "#6f4729", 0.025), box(w - 0.04, h - 0.13, d - 0.03, "#96653d", 0, 0.08), box(w + 0.04, 0.05, d + 0.04, "#7a4f2d", 0, h - 0.05), ...[0, 1, 2, 3].flatMap((i) => { const dh = (h - 0.18) / 4, y = 0.1 + i * dh; return [box(w - 0.1, dh - 0.022, 0.022, "#b58256", 0, y, d / 2 - 0.005), cyl(0.016, 0.016, 0.025, "#d4af37", -w * 0.22, y + dh * 0.45, d / 2 + 0.014, 10), cyl(0.016, 0.016, 0.025, "#d4af37", w * 0.22, y + dh * 0.45, d / 2 + 0.014, 10)]; })],
+  vitrine: (w, d, h) => [box(w + 0.04, 0.06, d + 0.04, "#7d5232", 0, 0), box(w, h - 0.12, 0.03, "#8b5d3a", 0, 0.06, -d / 2 + 0.015), box(0.05, h - 0.12, d, "#8b5d3a", -w / 2 + 0.025, 0.06), box(0.05, h - 0.12, d, "#8b5d3a", w / 2 - 0.025, 0.06), box(w + 0.06, 0.06, d + 0.06, "#7d5232", 0, h - 0.06), ...[1, 2, 3].flatMap((i) => [box(w - 0.1, 0.02, d - 0.08, mat("#d2e8f5", { transparent: true, opacity: 0.48 }), 0, (i * h) / 4), cyl(0.05, 0.04, 0.14, i % 2 ? "#d9c7a8" : "#5e8fb0", -w * 0.2, (i * h) / 4 + 0.02, 0, 12), ball(0.06, i % 2 ? "#c76c52" : "#e3d6c0", w * 0.18, (i * h) / 4 + 0.08, 0)]), box(w - 0.1, h - 0.14, 0.02, mat("#bfe3ee", { transparent: true, opacity: 0.26, roughness: 0.08 }), 0, 0.07, d / 2 - 0.01), box(0.02, h - 0.14, 0.025, "#7d5232", 0, 0.07, d / 2 - 0.005), box(0.018, 0.22, 0.03, "#d4af37", -0.05, h * 0.5, d / 2 + 0.015), box(0.018, 0.22, 0.03, "#d4af37", 0.05, h * 0.5, d / 2 + 0.015)],
   cheminee: (w, d, h) => [box(w + 0.08, 0.08, d + 0.08, "#d4cec4", 0, 0), box(w * 0.24, h - 0.16, d, CREAM, -w * 0.38, 0.08), box(w * 0.24, h - 0.16, d, CREAM, w * 0.38, 0.08), box(w, 0.16, d, CREAM, 0, h - 0.24), box(w + 0.1, 0.08, d + 0.08, "#d4cec4", 0, h - 0.08), box(w * 0.52, h - 0.24, d * 0.72, DARK, 0, 0.08, -d * 0.12), box(w * 0.34, 0.12, 0.14, mat("#ff6a1a", { emissive: "#ff5500", emissiveIntensity: 0.95 }), 0, 0.1, 0.02)],
+  escalier: (w, d, h) => {
+    const n = 10, sh = h / n, sd = d / n, parts = [];
+    for (let i = 0; i < n; i++) {
+      const y = i * sh, z = d / 2 - (i + 0.5) * sd;
+      parts.push(box(w - 0.06, sh, sd, CREAM, 0, y, z));
+      parts.push(box(w, 0.04, sd + 0.03, WOOD, 0, y + sh - 0.02, z + 0.01));
+    }
+    parts.push(box(0.05, 0.85, 0.05, DARK, w / 2 - 0.04, 0.1, d / 2 - 0.06));
+    parts.push(box(0.05, 0.85, 0.05, DARK, w / 2 - 0.04, h - 0.2, -d / 2 + 0.06));
+    const rail = box(0.04, 0.04, Math.hypot(d, h), WOOD, w / 2 - 0.04, h / 2 + 0.72, 0);
+    rail.rotation.x = Math.atan2(h, d);
+    parts.push(rail);
+    return parts;
+  },
+  escalier_l: (w, d, h) => {
+    const parts = [], n1 = 5, n2 = 4, sh = h / (n1 + n2 + 1), land = Math.min(w, d) * 0.48;
+    const sd1 = (d - land) / n1, sw2 = (w - land) / n2;
+    for (let i = 0; i < n1; i++) {
+      const y = i * sh, z = d / 2 - (i + 0.5) * sd1;
+      parts.push(box(land - 0.04, sh, sd1, CREAM, -w / 2 + land / 2, y, z));
+      parts.push(box(land, 0.04, sd1 + 0.02, WOOD, -w / 2 + land / 2, y + sh - 0.02, z));
+    }
+    const ly = n1 * sh;
+    parts.push(box(land, sh, land, CREAM, -w / 2 + land / 2, ly, -d / 2 + land / 2));
+    parts.push(box(land + 0.02, 0.04, land + 0.02, WOOD, -w / 2 + land / 2, ly + sh - 0.02, -d / 2 + land / 2));
+    for (let i = 0; i < n2; i++) {
+      const y = (n1 + 1 + i) * sh, x = -w / 2 + land + (i + 0.5) * sw2;
+      parts.push(box(sw2, sh, land - 0.04, CREAM, x, y, -d / 2 + land / 2));
+      parts.push(box(sw2 + 0.02, 0.04, land, WOOD, x, y + sh - 0.02, -d / 2 + land / 2));
+    }
+    return parts;
+  },
   cuisine: (w, d, h) => [box(w, h - 0.04, d, WHITE), box(w + 0.02, 0.04, d + 0.02, DARK, 0, h - 0.04), box(0.56, 0.01, 0.48, "#0c0d10", w * 0.22, h), box(0.5, 0.02, 0.38, STEEL, -w * 0.24, h - 0.005), cyl(0.015, 0.015, 0.26, STEEL, -w * 0.24, h, -d / 2 + 0.08), ...[-1, 0, 1].map((i) => box(0.2, 0.02, 0.02, STEEL, (i * w) / 3, h - 0.16, d / 2 + 0.01))],
   plan_travail: (w, d, h) => [box(w, h - 0.04, d, WHITE), box(w + 0.02, 0.04, d + 0.02, DARK, 0, h - 0.04), ...[-0.5, 0.5].map((i) => box(0.2, 0.02, 0.02, STEEL, (i * w) / 2, h - 0.16, d / 2 + 0.01))],
   frigo: (w, d, h) => [box(w, h, d, STEEL), box(w, 0.012, 0.01, DARK, 0, h * 0.62, d / 2), box(0.02, 0.4, 0.03, DARK, -w / 2 + 0.07, h * 0.66, d / 2 + 0.015), box(0.02, 0.5, 0.03, DARK, -w / 2 + 0.07, h * 0.3, d / 2 + 0.015)],
@@ -45,6 +79,7 @@ const BUILD = {
   lampadaire: (w, d, h) => [cyl(0.15, 0.17, 0.03, DARK), cyl(0.012, 0.012, h - 0.25, DARK, 0, 0.03), Object.assign(cyl(0.12, 0.18, 0.26, new T.MeshStandardMaterial({ color: "#f3e6cc", side: T.DoubleSide }), 0, h - 0.26), { name: "ampoule" })],
   suspension: (w, d, h) => [Object.assign(cyl(0.07, 0.2, 0.18, new T.MeshStandardMaterial({ color: "#f3e6cc", side: T.DoubleSide }), 0, h - 0.4), { name: "ampoule" }), cyl(0.006, 0.006, 0.4, DARK, 0, h - 0.24)],
   applique: (w, d, h) => [box(0.08, 0.14, 0.02, DARK, 0, h - 0.14, -d / 2 + 0.01), box(0.02, 0.02, 0.06, DARK, 0, h - 0.08, -d / 2 + 0.04), Object.assign(cyl(0.07, 0.09, 0.16, new T.MeshStandardMaterial({ color: "#f3e6cc", side: T.DoubleSide }), 0, h - 0.15, 0.01), { name: "ampoule" })],
+  lampe_jardin: (_w, _d, h) => [cyl(0.08, 0.1, 0.04, DARK, 0, 0), cyl(0.045, 0.05, h - 0.24, DARK, 0, 0.04), Object.assign(cyl(0.055, 0.055, 0.16, new T.MeshStandardMaterial({ color: "#fff3d1" }), 0, h - 0.2), { name: "ampoule" }), cyl(0.07, 0.07, 0.04, DARK, 0, h - 0.04)],
   plante: (w, d, h) => [cyl(0.17, 0.13, 0.3, "#c4704a"), ...[0, 1, 2, 3, 4].map((i) => ball(0.19, i % 2 ? "#4c8f57" : "#37753f", Math.cos(i * 1.26) * 0.14, h - 0.45 + (i % 3) * 0.12, Math.sin(i * 1.26) * 0.14, 1.3))],
   tapis: (w, d, _h, f) => {
     const main = f?.color || "#8f6f7f";
@@ -72,6 +107,7 @@ function floorTexture(kind, color) {
     g.strokeStyle = "rgba(70,35,10,.12)"; for (let k = 1; k < 4; k++) { g.beginPath(); g.moveTo(j * 128 - (i % 2) * 64, i * 32 + k * 8); g.lineTo(j * 128 + 127 - (i % 2) * 64, i * 32 + k * 8 + noise(k + i, 3)); g.stroke(); }
   } else if (kind === "carrelage") { g.fillStyle = hsl ? col(-12) : "#b9bec4"; g.fillRect(0, 0, n, n); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = hsl ? col(noise(i * 4 + j, 5) - 2) : `hsl(210,9%,${86 + noise(i * 4 + j, 5)}%)`; g.fillRect(i * 64 + 1, j * 64 + 1, 62, 62); }
   } else if (kind === "terrasse") for (let i = 0; i < 8; i++) { g.fillStyle = hsl ? col(noise(i, 9) - 4) : `hsl(24,22%,${44 + noise(i, 9)}%)`; g.fillRect(0, i * 32, n, 29); g.fillStyle = "#3a2d24"; g.fillRect(0, i * 32 + 29, n, 3); }
+  else if (kind === "gazon") { g.fillStyle = color || "#4f8a4b"; g.fillRect(0, 0, n, n); for (let i = 0; i < 3200; i++) { g.fillStyle = hsl ? col(noise(i, 12) - 6) : `hsl(${108 + noise(i, 22)},${38 + noise(i + 9, 14)}%,${34 + noise(i + 17, 16)}%)`; g.fillRect(noise(i, n), noise(i + 5000, n), 2, 4); } }
   else { g.fillStyle = color || (kind === "moquette" ? "#a79fb8" : "#a5a8ac"); g.fillRect(0, 0, n, n); for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${i % 2 ? "255,255,255" : "0,0,0"},.05)`; g.fillRect(noise(i, n), noise(i + 7000, n), 2, 2); } }
   const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
 }
