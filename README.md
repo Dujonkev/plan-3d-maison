@@ -40,7 +40,7 @@ Installation manuelle : copie `dist/plan-3d-maison.js` dans `/config/www/`, puis
 
 - **Pièce** ajoute une pièce. Glisse-la pour la déplacer, tire son coin pour l'agrandir. Les murs voisins se collent tout seuls.
 - **Porte** et **Fenêtre** se posent sur le mur le plus proche.
-- **Ajouter un meuble** propose 24 éléments : canapé, lit, cuisine, télé, lampes, climatiseur, voiture, scooter…
+- **Ajouter un meuble** propose 31 éléments : canapé, lit double ou simple 90 cm, plan de cuisine ou plan de travail sans évier, télé, lampes, climatiseur, tapis colorable, voiture, scooter…
 - **Annuler** revient en arrière.
 
 Touche une pièce et choisis sa **pièce Home Assistant** : son nom, ses lampes et sa température se remplissent tout seuls.
@@ -63,9 +63,9 @@ Tout se règle dans l'éditeur. En YAML :
 | Option | Rôle | Défaut |
 | --- | --- | --- |
 | `title` | Titre affiché | aucun |
-| `rooms` | Pièces : `name`, `area`, `x`, `y`, `w`, `h` (mètres), `floor`, `lights`, `temperature`, `outside` | `[]` |
+| `rooms` | Pièces : `name`, `area`, `x`, `y`, `w`, `h` (mètres), `floor`, `color`, `lights`, `temperature`, `outside` | `[]` |
 | `openings` | Portes et fenêtres : `kind`, `x`, `y`, `w`, `dir` | `[]` |
-| `furniture` | Meubles : `type`, `x`, `y`, `r` (degrés), `entity` | `[]` |
+| `furniture` | Meubles : `type`, `x`, `y`, `r` (degrés), `color` (tapis), `entity` | `[]` |
 | `people` | Capteurs de pièce des personnes | ceux de Qui est où |
 | `wall_height` | Hauteur des murs, en mètres | `1.2` |
 | `north` | Rotation du nord, pour les ombres | `0` |

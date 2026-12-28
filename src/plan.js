@@ -1,12 +1,12 @@
 /* Géométrie du plan : aucune dépendance, testable seule. Unité : le mètre. */
 export const FLOORS = ["parquet", "carrelage", "beton", "moquette", "terrasse"];
-export const SEATS = ["canape", "fauteuil", "chaise", "lit"];
+export const SEATS = ["canape", "fauteuil", "chaise", "lit", "lit_90"];
 
 /* Taille de chaque meuble : [largeur, profondeur, hauteur]. */
 export const CATALOG = {
-  canape: [2, 0.9, 0.8], fauteuil: [0.9, 0.85, 0.8], lit: [1.6, 2, 0.5], table: [1.4, 0.8, 0.75], basse: [1, 0.6, 0.4], chaise: [0.45, 0.45, 0.9],
+  canape: [2, 0.9, 0.8], fauteuil: [0.9, 0.85, 0.8], lit: [1.6, 2, 0.5], lit_90: [0.9, 2, 0.5], table: [1.4, 0.8, 0.75], basse: [1, 0.6, 0.4], chaise: [0.45, 0.45, 0.9],
   bureau: [1.4, 0.7, 0.75], armoire: [1.2, 0.6, 1.9], etagere: [0.9, 0.3, 1.8], bibliotheque: [1.2, 0.35, 2], commode: [1, 0.45, 0.85], vitrine: [0.9, 0.4, 1.9], cheminee: [1.2, 0.45, 1.15],
-  cuisine: [2, 0.6, 0.9], frigo: [0.6, 0.65, 1.8], tele: [1.4, 0.35, 1.1],
+  cuisine: [2, 0.6, 0.9], plan_travail: [1.2, 0.6, 0.9], frigo: [0.6, 0.65, 1.8], tele: [1.4, 0.35, 1.1],
   baignoire: [1.7, 0.75, 0.55], douche: [0.9, 0.9, 2], wc: [0.4, 0.65, 0.8], lavabo: [0.6, 0.45, 0.85], machine: [0.6, 0.6, 0.85],
   lampadaire: [0.35, 0.35, 1.6], suspension: [0.4, 0.4, 2.1], applique: [0.22, 0.14, 1.65], plante: [0.5, 0.5, 1.2], tapis: [2, 1.4, 0.02], voiture: [1.8, 4.2, 1.45], scooter: [0.6, 1.8, 1.1], clim: [0.9, 0.25, 2.1],
 };
@@ -14,6 +14,18 @@ export const LAMPS = ["lampadaire", "suspension", "applique"];
 
 const num = (v, d = 0) => (Number.isFinite(+v) ? +v : d);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+export function hexColor(v) {
+  if (typeof v === "string") {
+    const m = v.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
+    if (!m) return undefined;
+    const s = m[1].toLowerCase();
+    return `#${s.length === 3 ? s.replace(/./g, (c) => c + c) : s}`;
+  }
+  if (Array.isArray(v) && v.length === 3 && v.every((n) => Number.isFinite(+n))) {
+    return `#${v.map((n) => Math.round(clamp(+n, 0, 255)).toString(16).padStart(2, "0")).join("")}`;
+  }
+  return undefined;
+}
 
 /* Nettoie la configuration : une valeur absente ou fausse ne casse jamais la carte. */
 export function normalize(config = {}) {
@@ -21,8 +33,8 @@ export function normalize(config = {}) {
   return {
     title: config.title || "",
     wall: clamp(num(config.wall_height, 1.2), 0.1, 2.6),
-    rooms: list(config.rooms).map((r) => ({ ...r, x: num(r.x), y: num(r.y), w: clamp(num(r.w, 3), 0.5, 40), h: clamp(num(r.h, 3), 0.5, 40), floor: FLOORS.includes(r.floor) ? r.floor : "parquet", lights: [].concat(r.lights || []).filter(Boolean) })),
-    furniture: list(config.furniture).filter((f) => CATALOG[f.type]).map((f) => ({ ...f, x: num(f.x), y: num(f.y), r: num(f.r) })),
+    rooms: list(config.rooms).map((r) => ({ ...r, x: num(r.x), y: num(r.y), w: clamp(num(r.w, 3), 0.5, 40), h: clamp(num(r.h, 3), 0.5, 40), floor: FLOORS.includes(r.floor) ? r.floor : "parquet", color: hexColor(r.color), lights: [].concat(r.lights || []).filter(Boolean) })),
+    furniture: list(config.furniture).filter((f) => CATALOG[f.type]).map((f) => ({ ...f, x: num(f.x), y: num(f.y), r: num(f.r), color: hexColor(f.color) })),
     openings: list(config.openings).map((o) => ({ ...o, kind: o.kind === "window" || o.kind === "french_door" ? o.kind : "door", x: num(o.x), y: num(o.y), w: clamp(num(o.w, 0.9), 0.4, 12), dir: o.dir === "v" ? "v" : "h" })),
     people: Array.isArray(config.people) ? config.people : null,
   };

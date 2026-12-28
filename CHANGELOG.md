@@ -1,5 +1,13 @@
 # Journal des versions
 
+## 1.2.0 (28 décembre 2026)
+
+Nouvelles suggestions de bentou, sur le forum HACF.
+
+- **Lit simple 90 cm** (`lit_90`) : disponible dans le catalogue en complément du lit double (160 cm).
+- **Plan de travail sans évier** (`plan_travail`) : module de cuisine indépendant sans évier ni plaques, assorti au plan de cuisine existant.
+- **Couleurs personnalisables** : choix de la couleur des **tapis** et des **sols** (carrelage, moquette, parquet, béton, terrasse) depuis l'éditeur visuel ou en YAML (`color`), avec bouton de réinitialisation.
+
 ## 1.1.0 (26 décembre 2026)
 
 Retours et suggestions de bentou, sur le forum HACF.

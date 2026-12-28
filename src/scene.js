@@ -25,6 +25,7 @@ const seat = (w, d, color) => {
 const BUILD = {
   canape: (w, d) => seat(w, d, CLOTH), fauteuil: (w, d) => seat(w, d, CLOTH),
   lit: (w, d) => [box(w, 0.25, d, WOOD, 0, 0.05), box(w, 0.75, 0.08, WOOD, 0, 0, -d / 2 + 0.04), box(w - 0.08, 0.2, d - 0.1, WHITE, 0, 0.3), box(w - 0.04, 0.06, d * 0.62, "#8c7fb5", 0, 0.48, d * 0.18), box(w * 0.4, 0.12, 0.38, CREAM, -w * 0.23, 0.5, -d / 2 + 0.32), box(w * 0.4, 0.12, 0.38, CREAM, w * 0.23, 0.5, -d / 2 + 0.32)],
+  lit_90: (w, d) => [box(w, 0.25, d, WOOD, 0, 0.05), box(w, 0.75, 0.08, WOOD, 0, 0, -d / 2 + 0.04), box(w - 0.08, 0.2, d - 0.1, WHITE, 0, 0.3), box(w - 0.04, 0.06, d * 0.62, "#8c7fb5", 0, 0.48, d * 0.18), box(w * 0.65, 0.12, 0.38, CREAM, 0, 0.5, -d / 2 + 0.32)],
   table: (w, d, h) => [box(w, 0.05, d, WOOD, 0, h - 0.05), ...legs(w, d, h - 0.05, WOOD)], basse: (w, d, h) => [box(w, 0.06, d, WOOD, 0, h - 0.06), ...legs(w, d, h - 0.06, DARK)],
   chaise: (w, d, h) => [box(w, 0.05, d, WOOD, 0, 0.44), box(w, h - 0.5, 0.05, WOOD, 0, 0.5, -d / 2 + 0.03), ...legs(w, d, 0.44, WOOD, 0.02)],
   bureau: (w, d, h) => [box(w, 0.05, d, WOOD, 0, h - 0.05), ...legs(w, d, h - 0.05, DARK), box(0.62, 0.36, 0.03, mat("#12161f", { emissive: "#3d6fd8", emissiveIntensity: 0.35 }), 0, h + 0.1, -d / 2 + 0.16), box(0.06, 0.12, 0.06, DARK, 0, h, -d / 2 + 0.16), box(0.42, 0.02, 0.14, DARK, 0, h, 0.06)],
@@ -35,6 +36,7 @@ const BUILD = {
   vitrine: (w, d, h) => [box(w, h, 0.03, WHITE, 0, 0, -d / 2 + 0.015), box(0.05, h, d, WHITE, -w / 2 + 0.025), box(0.05, h, d, WHITE, w / 2 - 0.025), box(w, 0.05, d, WHITE, 0, 0), box(w, 0.05, d, WHITE, 0, h - 0.05), ...[1, 2, 3].map((i) => box(w - 0.1, 0.02, d - 0.08, mat("#d2e8f5", { transparent: true, opacity: 0.45 }), 0, (i * h) / 4)), box(w - 0.1, h - 0.1, 0.02, mat("#bfe3ee", { transparent: true, opacity: 0.28, roughness: 0.1 }), 0, 0.05, d / 2 - 0.01), box(0.02, 0.26, 0.03, STEEL, w / 2 - 0.08, h * 0.5, d / 2 + 0.015)],
   cheminee: (w, d, h) => [box(w + 0.08, 0.08, d + 0.08, "#d4cec4", 0, 0), box(w * 0.24, h - 0.16, d, CREAM, -w * 0.38, 0.08), box(w * 0.24, h - 0.16, d, CREAM, w * 0.38, 0.08), box(w, 0.16, d, CREAM, 0, h - 0.24), box(w + 0.1, 0.08, d + 0.08, "#d4cec4", 0, h - 0.08), box(w * 0.52, h - 0.24, d * 0.72, DARK, 0, 0.08, -d * 0.12), box(w * 0.34, 0.12, 0.14, mat("#ff6a1a", { emissive: "#ff5500", emissiveIntensity: 0.95 }), 0, 0.1, 0.02)],
   cuisine: (w, d, h) => [box(w, h - 0.04, d, WHITE), box(w + 0.02, 0.04, d + 0.02, DARK, 0, h - 0.04), box(0.56, 0.01, 0.48, "#0c0d10", w * 0.22, h), box(0.5, 0.02, 0.38, STEEL, -w * 0.24, h - 0.005), cyl(0.015, 0.015, 0.26, STEEL, -w * 0.24, h, -d / 2 + 0.08), ...[-1, 0, 1].map((i) => box(0.2, 0.02, 0.02, STEEL, (i * w) / 3, h - 0.16, d / 2 + 0.01))],
+  plan_travail: (w, d, h) => [box(w, h - 0.04, d, WHITE), box(w + 0.02, 0.04, d + 0.02, DARK, 0, h - 0.04), ...[-0.5, 0.5].map((i) => box(0.2, 0.02, 0.02, STEEL, (i * w) / 2, h - 0.16, d / 2 + 0.01))],
   frigo: (w, d, h) => [box(w, h, d, STEEL), box(w, 0.012, 0.01, DARK, 0, h * 0.62, d / 2), box(0.02, 0.4, 0.03, DARK, -w / 2 + 0.07, h * 0.66, d / 2 + 0.015), box(0.02, 0.5, 0.03, DARK, -w / 2 + 0.07, h * 0.3, d / 2 + 0.015)],
   tele: (w, d, h) => [box(w, 0.35, d, WOOD), box(0.3, 0.04, 0.18, DARK, 0, 0.35), Object.assign(box(w * 0.92, h - 0.42, 0.04, new T.MeshStandardMaterial({ color: "#0a0c10", roughness: 0.3 }), 0, 0.41), { name: "ecran" })],
   baignoire: (w, d, h) => [box(w, h, d, WHITE), box(w - 0.16, 0.02, d - 0.16, "#9fd0e0", 0, h - 0.015)], douche: (w, d, h) => [box(w, 0.08, d, WHITE), box(w, h - 0.1, 0.02, mat("#bfe3ee", { transparent: true, opacity: 0.25 }), 0, 0.08, d / 2), cyl(0.015, 0.015, h - 0.2, STEEL, 0, 0.1, -d / 2 + 0.05), cyl(0.1, 0.1, 0.02, STEEL, 0, h - 0.12, -d / 2 + 0.16)],
@@ -44,35 +46,42 @@ const BUILD = {
   suspension: (w, d, h) => [Object.assign(cyl(0.07, 0.2, 0.18, new T.MeshStandardMaterial({ color: "#f3e6cc", side: T.DoubleSide }), 0, h - 0.4), { name: "ampoule" }), cyl(0.006, 0.006, 0.4, DARK, 0, h - 0.24)],
   applique: (w, d, h) => [box(0.08, 0.14, 0.02, DARK, 0, h - 0.14, -d / 2 + 0.01), box(0.02, 0.02, 0.06, DARK, 0, h - 0.08, -d / 2 + 0.04), Object.assign(cyl(0.07, 0.09, 0.16, new T.MeshStandardMaterial({ color: "#f3e6cc", side: T.DoubleSide }), 0, h - 0.15, 0.01), { name: "ampoule" })],
   plante: (w, d, h) => [cyl(0.17, 0.13, 0.3, "#c4704a"), ...[0, 1, 2, 3, 4].map((i) => ball(0.19, i % 2 ? "#4c8f57" : "#37753f", Math.cos(i * 1.26) * 0.14, h - 0.45 + (i % 3) * 0.12, Math.sin(i * 1.26) * 0.14, 1.3))],
-  tapis: (w, d) => [box(w, 0.012, d, "#c9b79c"), box(w - 0.16, 0.014, d - 0.16, "#8f6f7f")],
+  tapis: (w, d, _h, f) => {
+    const main = f?.color || "#8f6f7f";
+    const border = f?.color ? `#${new T.Color(f.color).lerp(new T.Color(CREAM), 0.38).getHexString()}` : "#c9b79c";
+    return [box(w, 0.012, d, border), box(w - 0.16, 0.014, d - 0.16, main)];
+  },
   voiture: (w, d, h) => [box(w, 0.55, d, "#3f6fb0", 0, 0.28), box(w - 0.24, h - 0.85, d * 0.5, mat("#1c2430", { roughness: 0.25 }), 0, 0.83, 0.1), ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([a, b]) => { const o = cyl(0.32, 0.32, 0.2, "#15171b"); o.rotation.z = Math.PI / 2; o.position.set(a * (w / 2 - 0.08), 0.32, b * d * 0.31); return o; })],
   scooter: (w, d, h) => [...[-1, 1].map((s) => { const o = cyl(0.24, 0.24, 0.12, "#15171b"); o.rotation.z = Math.PI / 2; o.position.set(0, 0.24, s * d * 0.34); return o; }), box(0.3, 0.12, d * 0.42, DARK, 0, 0.26), box(0.34, 0.36, d * 0.4, "#d64541", 0, 0.36, -d * 0.24), box(0.32, 0.1, d * 0.42, DARK, 0, 0.72, -d * 0.22), box(0.34, 0.62, 0.1, "#d64541", 0, 0.32, d * 0.24), box(w, 0.04, 0.05, DARK, 0, h - 0.08, d * 0.22)],
   clim: (w, d, h) => [box(w, 0.28, d, WHITE, 0, h - 0.28), Object.assign(box(w - 0.12, 0.02, 0.02, new T.MeshStandardMaterial({ color: STEEL }), 0, h - 0.27, d / 2), { name: "voyant" })],
 };
 
 export function furniture(f) {
-  const [w, d, h] = CATALOG[f.type], g = group(...BUILD[f.type](w, d, h));
+  const [w, d, h] = CATALOG[f.type], g = group(...BUILD[f.type](w, d, h, f));
   g.position.set(f.x, 0.02, f.y); g.rotation.y = (-f.r * Math.PI) / 180;
   return g;
 }
 
-function floorTexture(kind) {
+function floorTexture(kind, color) {
   const c = document.createElement("canvas"), n = (c.width = c.height = 256), g = c.getContext("2d");
   const noise = (s, a) => { const x = Math.sin(s * 127.1) * 43758.5; return (x - Math.floor(x)) * a; };
+  const hsl = color ? new T.Color(color).getHSL({ h: 0, s: 0, l: 0 }) : null;
+  const col = (dl = 0) => `hsl(${Math.round(hsl.h * 360)},${Math.round(hsl.s * 100)}%,${Math.min(98, Math.max(4, Math.round(hsl.l * 100 + dl)))}%)`;
   if (kind === "parquet") for (let i = 0; i < 8; i++) for (let j = 0; j < 3; j++) {
-    const l = 56 + noise(i * 3 + j, 9); g.fillStyle = `hsl(29,42%,${l}%)`; g.fillRect(j * 128 - (i % 2) * 64, i * 32, 127, 31);
+    const l = 56 + noise(i * 3 + j, 9); g.fillStyle = hsl ? col(noise(i * 3 + j, 9) - 4) : `hsl(29,42%,${l}%)`; g.fillRect(j * 128 - (i % 2) * 64, i * 32, 127, 31);
     g.strokeStyle = "rgba(70,35,10,.12)"; for (let k = 1; k < 4; k++) { g.beginPath(); g.moveTo(j * 128 - (i % 2) * 64, i * 32 + k * 8); g.lineTo(j * 128 + 127 - (i % 2) * 64, i * 32 + k * 8 + noise(k + i, 3)); g.stroke(); }
-  } else if (kind === "carrelage") { g.fillStyle = "#b9bec4"; g.fillRect(0, 0, n, n); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = `hsl(210,9%,${86 + noise(i * 4 + j, 5)}%)`; g.fillRect(i * 64 + 1, j * 64 + 1, 62, 62); }
-  } else if (kind === "terrasse") for (let i = 0; i < 8; i++) { g.fillStyle = `hsl(24,22%,${44 + noise(i, 9)}%)`; g.fillRect(0, i * 32, n, 29); g.fillStyle = "#3a2d24"; g.fillRect(0, i * 32 + 29, n, 3); }
-  else { g.fillStyle = kind === "moquette" ? "#a79fb8" : "#a5a8ac"; g.fillRect(0, 0, n, n); for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${i % 2 ? "255,255,255" : "0,0,0"},.05)`; g.fillRect(noise(i, n), noise(i + 7000, n), 2, 2); } }
+  } else if (kind === "carrelage") { g.fillStyle = hsl ? col(-12) : "#b9bec4"; g.fillRect(0, 0, n, n); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { g.fillStyle = hsl ? col(noise(i * 4 + j, 5) - 2) : `hsl(210,9%,${86 + noise(i * 4 + j, 5)}%)`; g.fillRect(i * 64 + 1, j * 64 + 1, 62, 62); }
+  } else if (kind === "terrasse") for (let i = 0; i < 8; i++) { g.fillStyle = hsl ? col(noise(i, 9) - 4) : `hsl(24,22%,${44 + noise(i, 9)}%)`; g.fillRect(0, i * 32, n, 29); g.fillStyle = "#3a2d24"; g.fillRect(0, i * 32 + 29, n, 3); }
+  else { g.fillStyle = color || (kind === "moquette" ? "#a79fb8" : "#a5a8ac"); g.fillRect(0, 0, n, n); for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${i % 2 ? "255,255,255" : "0,0,0"},.05)`; g.fillRect(noise(i, n), noise(i + 7000, n), 2, 2); } }
   const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 const floors = new Map();
 export function floor(room) {
-  if (!floors.has(room.floor)) floors.set(room.floor, floorTexture(room.floor));
+  const key = `${room.floor}:${room.color || ""}`;
+  if (!floors.has(key)) floors.set(key, floorTexture(room.floor, room.color));
   const g = new T.PlaneGeometry(room.w, room.h), uv = g.attributes.uv;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) * room.w) / 1.6, (uv.getY(i) * room.h) / 1.6);
-  const o = new T.Mesh(g, new T.MeshStandardMaterial({ map: floors.get(room.floor), roughness: room.floor === "carrelage" ? 0.45 : 0.85, emissive: "#000" }));
+  const o = new T.Mesh(g, new T.MeshStandardMaterial({ map: floors.get(key), roughness: room.floor === "carrelage" ? 0.45 : 0.85, emissive: "#000" }));
   o.rotation.x = -Math.PI / 2; o.position.set(room.x + room.w / 2, 0.01, room.y + room.h / 2); o.receiveShadow = true;
   return o;
 }

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CATALOG, EXAMPLE, bounds, footprint, normalize, roomAt, roomOf, spot, walls } from "../src/plan.js";
+import { CATALOG, EXAMPLE, SEATS, bounds, footprint, hexColor, normalize, roomAt, roomOf, spot, walls } from "../src/plan.js";
 
 const A = { name: "Salon", x: 0, y: 0, w: 4, h: 3 }, B = { name: "Cuisine", x: 4, y: 0, w: 2, h: 3 };
 
@@ -52,5 +52,42 @@ test("deux blocs d'une même pièce en L n'ont pas de mur intérieur commun", ()
 test("une porte-fenêtre est conservée et les nouveaux meubles sont au catalogue", () => {
   const w = walls([A], normalize({ openings: [{ kind: "french_door", x: 2, y: 0, w: 1.4, dir: "h" }] }).openings);
   assert.equal(w.filter((s) => s.kind === "french_door").length, 1);
-  for (const t of ["bibliotheque", "commode", "vitrine", "cheminee", "applique"]) assert.ok(CATALOG[t], t);
+  for (const t of ["bibliotheque", "commode", "vitrine", "cheminee", "applique", "lit_90", "plan_travail"]) assert.ok(CATALOG[t], t);
+});
+test("le lit en 90 et le plan de travail sans évier ont les bonnes dimensions et coexistent avec les anciens", () => {
+  assert.deepEqual(CATALOG.lit, [1.6, 2, 0.5]);
+  assert.deepEqual(CATALOG.lit_90, [0.9, 2, 0.5]);
+  assert.ok(SEATS.includes("lit_90"));
+  assert.deepEqual(CATALOG.cuisine, [2, 0.6, 0.9]);
+  assert.deepEqual(CATALOG.plan_travail, [1.2, 0.6, 0.9]);
+  const c = normalize({ furniture: [{ type: "lit", x: 1, y: 1 }, { type: "lit_90", x: 2, y: 1 }, { type: "cuisine", x: 1, y: 2 }, { type: "plan_travail", x: 3, y: 2 }] });
+  assert.equal(c.furniture.length, 4);
+});
+test("les couleurs des tapis et des sols sont normalisées et rétrocompatibles", () => {
+  assert.equal(hexColor("#ABC"), "#aabbcc");
+  assert.equal(hexColor("#3F7fa8"), "#3f7fa8");
+  assert.equal(hexColor([255, 128, 0]), "#ff8000");
+  assert.equal(hexColor([300, -10, 16]), "#ff0010");
+  assert.equal(hexColor("pas-une-couleur"), undefined);
+  assert.equal(hexColor(null), undefined);
+  const c = normalize({
+    rooms: [
+      { name: "Salon", x: 0, y: 0, w: 4, h: 3, floor: "moquette", color: [180, 195, 210] },
+      { name: "Cuisine", x: 4, y: 0, w: 3, h: 3, floor: "carrelage", color: "#E5D8C5" },
+      { name: "Couloir", x: 0, y: 3, w: 4, h: 1.5, floor: "parquet", color: "invalide" },
+      { name: "Chambre", x: 4, y: 3, w: 3, h: 3, floor: "parquet" },
+    ],
+    furniture: [
+      { type: "tapis", x: 2, y: 1.5, r: 0, color: "#c4573f" },
+      { type: "tapis", x: 5, y: 4.5, r: 0, color: [63, 127, 168] },
+      { type: "tapis", x: 1, y: 1, r: 0 },
+    ],
+  });
+  assert.equal(c.rooms[0].color, "#b4c3d2");
+  assert.equal(c.rooms[1].color, "#e5d8c5");
+  assert.equal(c.rooms[2].color, undefined);
+  assert.equal(c.rooms[3].color, undefined);
+  assert.equal(c.furniture[0].color, "#c4573f");
+  assert.equal(c.furniture[1].color, "#3f7fa8");
+  assert.equal(c.furniture[2].color, undefined);
 });
