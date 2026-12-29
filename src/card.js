@@ -31,7 +31,13 @@ export class Plan3dMaison extends HTMLElement {
 
   _drop() {
     cancelAnimationFrame(this._frame); this._frame = 0; this._ro?.disconnect(); this._controls?.dispose();
-    this._scene?.traverse((o) => { o.geometry?.dispose(); if (o.isSprite) { o.material.map?.dispose(); o.material.dispose(); } });
+    this._scene?.traverse((o) => {
+      if (typeof o.geometry?.dispose === "function") o.geometry.dispose();
+      if (o.isSprite && o.material) {
+        if (typeof o.material.map?.dispose === "function") o.material.map.dispose();
+        if (typeof o.material.dispose === "function") o.material.dispose();
+      }
+    });
     this._renderer?.dispose(); this._renderer?.forceContextLoss?.(); this._renderer = this._scene = null; this._people.clear();
   }
 
