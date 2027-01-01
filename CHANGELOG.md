@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 1.3.1
+
+- **Correctif** : suppression sécurisée des étiquettes (sprites) lors du retrait d'un élément, compatible three.js 0.170.
+
+## 1.3.0
+
+- **Nouveaux éléments** : table ronde, escaliers droits et en L, jardin/gazon en un clic.
+- **Éditeur plein écran** sur deux colonnes, et double-clic sur un élément pour ouvrir ses propriétés.
+
 ## 1.2.0 (28 décembre 2026)
 
 Nouvelles suggestions de bentou, sur le forum HACF.
