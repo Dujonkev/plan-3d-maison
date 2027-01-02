@@ -1,5 +1,14 @@
 # Journal des versions
 
+## 1.4.0 (2 janvier 2027)
+
+Suggestions de Fabrice_Wininger, sur le forum HACF.
+
+- **Escalier double tournant** (`escalier_u`) : disponible dans le catalogue, avec largeur globale et largeur des marches (`sw`) réglables (largeur et longueur modifiables aussi sur l'escalier droit et le quart tournant).
+- **Baignoire d'angle** (`baignoire_angle`) : baignoire quart-de-rond avec rebord d'angle et robinetterie.
+- **Dimensions modifiables sur tous les meubles** : largeur (`w`) et longueur (`d`) personnalisables pour les 37 meubles du catalogue, avec bouton **Taille par défaut**.
+- **Retrait d'un pan de mur** : option **Murs retirés sur ce bloc** (`Haut`, `Bas`, `Gauche`, `Droite`) sur chaque pièce ou bloc d'une pièce en L, et bouton **Ouverture (sans mur)** dans la barre d'outils (étirable directement sur le plan) pour abattre tout ou partie d'une cloison.
+
 ## 1.3.1
 
 - **Correctif** : suppression sécurisée des étiquettes (sprites) lors du retrait d'un élément, compatible three.js 0.170.

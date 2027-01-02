@@ -39,8 +39,8 @@ Installation manuelle : copie `dist/plan-3d-maison.js` dans `/config/www/`, puis
 ## ✏️ Dessiner son logement
 
 - **Pièce** ajoute une pièce. Glisse-la pour la déplacer, tire son coin pour l'agrandir. Les murs voisins se collent tout seuls.
-- **Porte** et **Fenêtre** se posent sur le mur le plus proche.
-- **Ajouter un meuble** propose 31 éléments : canapé, lit double ou simple 90 cm, plan de cuisine ou plan de travail sans évier, télé, lampes, climatiseur, tapis colorable, voiture, scooter…
+- **Porte**, **Fenêtre**, **Porte-fenêtre** et **Ouverture (sans mur)** se posent sur le mur le plus proche et s'étirent par leurs poignées. Pour retirer tout un côté d'une pièce (ou un retour de pièce en L), coche **Murs retirés sur ce bloc**.
+- **Ajouter un meuble** propose 37 éléments (largeur et longueur modifiables sur chacun) : canapé, lit double ou simple 90 cm, table ronde ou rectangulaire, escaliers droit, quart tournant ou double tournant, baignoire droite ou d'angle, plan de cuisine ou plan de travail sans évier, télé, lampes, climatiseur, tapis colorable, voiture, scooter…
 - **Annuler** revient en arrière.
 
 Touche une pièce et choisis sa **pièce Home Assistant** : son nom, ses lampes et sa température se remplissent tout seuls.
@@ -63,9 +63,9 @@ Tout se règle dans l'éditeur. En YAML :
 | Option | Rôle | Défaut |
 | --- | --- | --- |
 | `title` | Titre affiché | aucun |
-| `rooms` | Pièces : `name`, `area`, `x`, `y`, `w`, `h` (mètres), `floor`, `color`, `lights`, `temperature`, `outside` | `[]` |
-| `openings` | Portes et fenêtres : `kind`, `x`, `y`, `w`, `dir` | `[]` |
-| `furniture` | Meubles : `type`, `x`, `y`, `r` (degrés), `color` (tapis), `entity` | `[]` |
+| `rooms` | Pièces : `name`, `area`, `x`, `y`, `w`, `h` (mètres), `floor`, `color`, `lights`, `temperature`, `open_sides` (`n`/`s`/`w`/`e`), `outside` | `[]` |
+| `openings` | Portes, fenêtres et ouvertures (`door`, `window`, `french_door`, `open`) : `kind`, `x`, `y`, `w`, `dir` | `[]` |
+| `furniture` | Meubles : `type`, `x`, `y`, `r` (degrés), `w`, `d` (mètres), `sw` (largeur des marches), `color` (tapis), `entity` | `[]` |
 | `people` | Capteurs de pièce des personnes | ceux de Qui est où |
 | `wall_height` | Hauteur des murs, en mètres | `1.2` |
 | `north` | Rotation du nord, pour les ombres | `0` |

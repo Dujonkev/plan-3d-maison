@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { CATALOG, EXAMPLE, SEATS, bounds, footprint, hexColor, normalize, roomAt, roomOf, spot, walls } from "../src/plan.js";
+import { CATALOG, EXAMPLE, SEATS, bounds, footprint, hexColor, itemSize, normalize, roomAt, roomOf, spot, walls } from "../src/plan.js";
+import { furniture as buildFurniture } from "../src/scene.js";
 
 const A = { name: "Salon", x: 0, y: 0, w: 4, h: 3 }, B = { name: "Cuisine", x: 4, y: 0, w: 2, h: 3 };
 
@@ -90,4 +91,32 @@ test("les couleurs des tapis et des sols sont normalisées et rétrocompatibles"
   assert.equal(c.furniture[0].color, "#c4573f");
   assert.equal(c.furniture[1].color, "#3f7fa8");
   assert.equal(c.furniture[2].color, undefined);
+});
+test("tous les meubles acceptent une largeur et longueur sur mesure et se construisent en 3D", () => {
+  assert.deepEqual(CATALOG.escalier_u, [1.9, 2.2, 2.4]);
+  assert.deepEqual(CATALOG.baignoire_angle, [1.4, 1.4, 0.58]);
+  for (const type of Object.keys(CATALOG)) {
+    const defObj = buildFurniture({ type, x: 1, y: 1, r: 0 });
+    assert.ok(defObj.children.length > 0, `${type} par défaut`);
+    const custom = normalize({ furniture: [{ type, x: 2, y: 3, r: 90, w: 1.5, d: 2.4, sw: 0.65 }] }).furniture[0];
+    assert.deepEqual(itemSize(custom).slice(0, 2), [1.5, 2.4]);
+    assert.deepEqual(footprint(custom).map((v) => Math.round(v * 100) / 100), [2.4, 1.5]);
+    const smallObj = buildFurniture({ type, x: 0, y: 0, r: 0, w: 0.35, d: 0.45, sw: 0.3 });
+    assert.ok(smallObj.children.length > 0, `${type} réduit`);
+    const bigObj = buildFurniture(custom);
+    assert.ok(bigObj.children.length > 0, `${type} agrandi`);
+  }
+});
+test("on peut retirer un pan de mur entier ou partiel, y compris sur une pièce en L", () => {
+  // Pièce en L : retirer le retour du bloc L1 (« e ») supprime le pan de mur [2, 3] sans refermer la jonction [0, 2].
+  const L1 = { name: "Salon", x: 0, y: 0, w: 4, h: 3, open_sides: ["e"] }, L2 = { name: "Salon", x: 4, y: 0, w: 2, h: 2 };
+  const wL = walls([L1, L2], []);
+  assert.equal(wL.filter((s) => s.dir === "v" && s.at === 4).length, 0);
+  // Retirer un mur entre deux pièces différentes ouvre bien la cloison commune.
+  const openKitchen = walls([A, { ...B, open_sides: ["w"] }], []);
+  assert.equal(openKitchen.filter((s) => s.dir === "v" && s.at === 4).length, 0);
+  // Une ouverture partielle (« open ») retire uniquement la portion voulue.
+  const partial = normalize({ rooms: [A], openings: [{ kind: "open", x: 2, y: 0, w: 2.4, dir: "h" }] });
+  const wP = walls(partial.rooms, partial.openings);
+  assert.deepEqual(wP.filter((s) => s.dir === "h" && s.at === 0).map((s) => [Math.round(s.from * 10) / 10, Math.round(s.to * 10) / 10]), [[0, 0.8], [3.2, 4]]);
 });

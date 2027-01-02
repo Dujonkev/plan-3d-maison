@@ -1,20 +1,30 @@
 /* Géométrie du plan : aucune dépendance, testable seule. Unité : le mètre. */
 export const FLOORS = ["parquet", "carrelage", "beton", "moquette", "terrasse", "gazon"];
 export const SEATS = ["canape", "fauteuil", "chaise", "lit", "lit_90"];
+export const SIDES = ["n", "s", "w", "e"];
+export const OPENINGS = ["door", "window", "french_door", "open"];
 
-/* Taille de chaque meuble : [largeur, profondeur, hauteur]. */
+/* Taille par défaut de chaque meuble : [largeur, profondeur, hauteur]. */
 export const CATALOG = {
   canape: [2, 0.9, 0.8], fauteuil: [0.9, 0.85, 0.8], lit: [1.6, 2, 0.5], lit_90: [0.9, 2, 0.5], table: [1.4, 0.8, 0.75], table_ronde: [1.2, 1.2, 0.75], basse: [1, 0.6, 0.4], chaise: [0.45, 0.45, 0.9],
   bureau: [1.4, 0.7, 0.75], armoire: [1.2, 0.6, 1.9], etagere: [0.9, 0.3, 1.8], bibliotheque: [1.2, 0.35, 2], commode: [1, 0.45, 0.85], vitrine: [0.9, 0.4, 1.9], cheminee: [1.2, 0.45, 1.15],
-  escalier: [1, 2.6, 2.4], escalier_l: [1.8, 2.2, 2.4],
+  escalier: [1, 2.6, 2.4], escalier_l: [1.8, 2.2, 2.4], escalier_u: [1.9, 2.2, 2.4],
   cuisine: [2, 0.6, 0.9], plan_travail: [1.2, 0.6, 0.9], frigo: [0.6, 0.65, 1.8], tele: [1.4, 0.35, 1.1],
-  baignoire: [1.7, 0.75, 0.55], douche: [0.9, 0.9, 2], wc: [0.4, 0.65, 0.8], lavabo: [0.6, 0.45, 0.85], machine: [0.6, 0.6, 0.85],
+  baignoire: [1.7, 0.75, 0.55], baignoire_angle: [1.4, 1.4, 0.58], douche: [0.9, 0.9, 2], wc: [0.4, 0.65, 0.8], lavabo: [0.6, 0.45, 0.85], machine: [0.6, 0.6, 0.85],
   lampadaire: [0.35, 0.35, 1.6], suspension: [0.4, 0.4, 2.1], applique: [0.22, 0.14, 1.65], lampe_jardin: [0.25, 0.25, 0.75], plante: [0.5, 0.5, 1.2], tapis: [2, 1.4, 0.02], voiture: [1.8, 4.2, 1.45], scooter: [0.6, 1.8, 1.1], clim: [0.9, 0.25, 2.1],
 };
 export const LAMPS = ["lampadaire", "suspension", "applique", "lampe_jardin"];
 
 const num = (v, d = 0) => (Number.isFinite(+v) ? +v : d);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const hasNum = (v) => v !== "" && v != null && typeof v !== "boolean" && Number.isFinite(+v);
+
+/* Dimensions effectives [largeur, longueur/profondeur, hauteur] d'un meuble. */
+export function itemSize(f) {
+  const [cw, cd, ch] = CATALOG[f.type];
+  return [hasNum(f.w) ? clamp(+f.w, 0.15, 20) : cw, hasNum(f.d) ? clamp(+f.d, 0.15, 20) : cd, ch];
+}
+
 export function hexColor(v) {
   if (typeof v === "string") {
     const m = v.trim().match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
@@ -34,9 +44,24 @@ export function normalize(config = {}) {
   return {
     title: config.title || "",
     wall: clamp(num(config.wall_height, 1.2), 0.1, 2.6),
-    rooms: list(config.rooms).map((r) => ({ ...r, x: num(r.x), y: num(r.y), w: clamp(num(r.w, 3), 0.5, 40), h: clamp(num(r.h, 3), 0.5, 40), floor: FLOORS.includes(r.floor) ? r.floor : "parquet", color: hexColor(r.color), lights: [].concat(r.lights || []).filter(Boolean) })),
-    furniture: list(config.furniture).filter((f) => CATALOG[f.type]).map((f) => ({ ...f, x: num(f.x), y: num(f.y), r: num(f.r), color: hexColor(f.color) })),
-    openings: list(config.openings).map((o) => ({ ...o, kind: o.kind === "window" || o.kind === "french_door" ? o.kind : "door", x: num(o.x), y: num(o.y), w: clamp(num(o.w, 0.9), 0.4, 12), dir: o.dir === "v" ? "v" : "h" })),
+    rooms: list(config.rooms).map((r) => {
+      const open_sides = Array.isArray(r.open_sides) ? [...new Set(r.open_sides.filter((s) => SIDES.includes(s)))] : [];
+      const out = { ...r, x: num(r.x), y: num(r.y), w: clamp(num(r.w, 3), 0.5, 40), h: clamp(num(r.h, 3), 0.5, 40), floor: FLOORS.includes(r.floor) ? r.floor : "parquet", color: hexColor(r.color), lights: [].concat(r.lights || []).filter(Boolean) };
+      if (open_sides.length) out.open_sides = open_sides; else delete out.open_sides;
+      return out;
+    }),
+    furniture: list(config.furniture).filter((f) => CATALOG[f.type]).map((f) => {
+      const [w, d] = itemSize(f);
+      const out = { ...f, x: num(f.x), y: num(f.y), r: num(f.r), color: hexColor(f.color) };
+      if (hasNum(f.w)) out.w = w; else delete out.w;
+      if (hasNum(f.d)) out.d = d; else delete out.d;
+      if ((f.type === "escalier_l" || f.type === "escalier_u") && hasNum(f.sw)) {
+        const maxSw = f.type === "escalier_u" ? Math.min(w * 0.49, d * 0.7) : Math.min(w, d) * 0.85;
+        out.sw = clamp(+f.sw, 0.3, Math.max(0.3, maxSw));
+      } else delete out.sw;
+      return out;
+    }),
+    openings: list(config.openings).map((o) => ({ ...o, kind: OPENINGS.includes(o.kind) ? o.kind : "door", x: num(o.x), y: num(o.y), w: clamp(num(o.w, 0.9), 0.4, 40), dir: o.dir === "v" ? "v" : "h" })),
     people: Array.isArray(config.people) ? config.people : null,
   };
 }
@@ -47,22 +72,25 @@ export function bounds(rooms) {
   return { x, y, w: Math.max(...rooms.map((r) => r.x + r.w)) - x, h: Math.max(...rooms.map((r) => r.y + r.h)) - y };
 }
 
-/* Murs : bords des pièces, réunis quand ils se touchent, ouverts entre blocs d'une même pièce (en L…), puis percés par les portes et fenêtres.
-   Résultat : { dir, at, from, to, kind } avec kind « wall », « window » (allège), « french_door » (porte-fenêtre) ou « door » (vide, non renvoyé). */
-export function walls(rooms, openings) {
+/* Murs : bords des pièces, réunis quand ils se touchent, ouverts entre blocs d'une même pièce (en L…),
+   retirés sur les côtés choisis (open_sides), puis percés par les portes, ouvertures et fenêtres.
+   Résultat : { dir, at, from, to, kind } avec kind « wall », « window » (allège), « french_door » (porte-fenêtre), ou vide pour « door » / « open ». */
+export function walls(rooms, openings = []) {
   const key = (v) => Math.round(v * 20) / 20;
-  const lines = new Map();
-  const add = (dir, at, from, to, side, rk) => {
+  const lines = new Map(), removed = [];
+  const add = (dir, at, from, to, side, rk, open) => {
+    if (open) { removed.push({ dir, at: key(at), from: key(from), to: key(to) }); return; }
     const id = `${dir}${key(at)}`;
     if (!lines.has(id)) lines.set(id, { dir, at: key(at), parts: [] });
     lines.get(id).parts.push({ a: key(from), b: key(to), side, rk });
   };
   for (const r of rooms) {
     if (r.outside) continue;
-    const rk = roomGroupKey(r);
-    add("h", r.y, r.x, r.x + r.w, -1, rk); add("h", r.y + r.h, r.x, r.x + r.w, 1, rk);
-    add("v", r.x, r.y, r.y + r.h, -1, rk); add("v", r.x + r.w, r.y, r.y + r.h, 1, rk);
+    const rk = roomGroupKey(r), os = Array.isArray(r.open_sides) ? r.open_sides : [];
+    add("h", r.y, r.x, r.x + r.w, -1, rk, os.includes("n")); add("h", r.y + r.h, r.x, r.x + r.w, 1, rk, os.includes("s"));
+    add("v", r.x, r.y, r.y + r.h, -1, rk, os.includes("w")); add("v", r.x + r.w, r.y, r.y + r.h, 1, rk, os.includes("e"));
   }
+  const isGap = (k) => k === "door" || k === "open";
   const out = [];
   for (const { dir, at, parts } of lines.values()) {
     const seams = [];
@@ -82,9 +110,10 @@ export function walls(rooms, openings) {
     }
     const holes = [
       ...seams,
+      ...removed.filter((o) => o.dir === dir && o.at === at).map((o) => [o.from, o.to, "open"]),
       ...openings.filter((o) => o.dir === dir && Math.abs((dir === "h" ? o.y : o.x) - at) < 0.3)
         .map((o) => { const c = dir === "h" ? o.x : o.y; return [c - o.w / 2, c + o.w / 2, o.kind]; }),
-    ].sort((a, b) => a[0] - b[0]);
+    ].sort((a, b) => a[0] - b[0] || (isGap(a[2]) === isGap(b[2]) ? b[1] - a[1] : isGap(a[2]) ? -1 : 1));
     for (const [a, b] of merged) {
       let pos = a;
       for (const [from, to, kind] of holes) {
@@ -102,9 +131,9 @@ export function walls(rooms, openings) {
 
 export const roomAt = (rooms, x, y) => rooms.findIndex((r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h);
 
-/* Emprise au sol d'un meuble, selon sa rotation. */
+/* Emprise au sol d'un meuble, selon sa taille et sa rotation. */
 export function footprint(f) {
-  const [w, d] = CATALOG[f.type], a = (f.r * Math.PI) / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
+  const [w, d] = itemSize(f), a = (f.r * Math.PI) / 180, c = Math.abs(Math.cos(a)), s = Math.abs(Math.sin(a));
   return [w * c + d * s, w * s + d * c];
 }
 
